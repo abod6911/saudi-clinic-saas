@@ -131,7 +131,7 @@ Unknown or invalid module keys always evaluate to `false` (fail-closed).
 | **Phase 4** | Module 3 (`smart_emr`: AES-256-GCM Encrypted Clinical Records, Interactive Dental FDI & Dermatology/Laser Charts, Private `clinic-emr-media` Storage with 2-Minute Signed URLs, Immutable Signed Encounters + Addendums, A4 Print/PDF Prescriptions, 4-Layer Receptionist Lockout) | **Completed** |
 | **Phase 5** | Module 4 (`billing_packages`: Halala-Exact Saudi ZATCA Phase 1 TLV QR Invoicing, Immutable Tax Invoices & Credit-Note Refunds, Multi-Session Packages, Partial Payments, Daily Cash Closeout, Doctor Commission Ledger) | **Completed** |
 | **Phase 6** | Modules 5 & 6 (`auto_recall` & `smart_reviews`: Automated Post-Visit/Periodic Recall Engine, Fail-Safe Cross-Module Hooks, Post-Invoice WhatsApp & Reception NFC/QR Smart Google Review Router, Immutable Manager Complaint Inbox, Zero-PII `/review/[token]`) | **Completed** |
-| **Phase 7** | Production Hardening: NPHIES readiness, SOC/PDPL compliance tooling, automated backups, observability, and performance audits | Planned |
+| **Phase 7** | Final Security Hardening & Production Readiness (`0008_security_hardening.sql`, 10-Min Reception Idle Auto-Lock, Native TOTP 2FA/AAL2 Enforcement, Strict HTTP Security Headers/CSP, Public & Login Rate Limiting, Automated Penetration Suite, Live Isolation CLI Script, Cloudflare WAF & Saudi PDPL Residency Runbook) | **Completed** |
 
 ---
 
@@ -206,3 +206,18 @@ Unknown or invalid module keys always evaluate to `false` (fail-closed).
   - Powered exclusively by `get_public_review_context(uuid)` and `submit_public_review(uuid, integer, text, text)` RPCs granted to `anon`. Never exposes patient PII or clinic/patient UUIDs.
   - Ratings meeting `positive_threshold` with a valid HTTPS Google Review URL return `routed_to: 'google_maps'` + redirect CTA; lower ratings (or unconfigured Google URLs) route strictly to `internal_inbox` (`google_review_url: null`).
   - Reception NFC/QR stand cards render QR codes 100% locally via `LocalQrCanvas` (`qrcode`).
+
+---
+
+## 11. Phase 7 Architecture Details (Final Security Hardening & Go-Live Posture)
+
+### Forward Database Hardening (`0008_security_hardening.sql`)
+- **Cross-Tenant IDOR & Replay Hardening:** Hardened `enqueue_auto_recall_for_visit`, `enqueue_smart_review_for_invoice`, and `mark_review_invite_dispatched` to verify strict tenant ownership of source appointments/invoices/doctors, enforce `is_clinic_module_enabled(target_clinic_id, 'smart_reviews') = true`, and restrict dispatch updates to `pending` rows only.
+- **Credit-Note Package Reconciliation:** Upgraded `issue_credit_note` to automatically cancel active `patient_packages` provisioned by a refunded invoice (`status = 'cancelled'`) and log `cancelled_packages_count` into `audit_logs`.
+- **Clinic Security Policies & RLS Posture Verification:** Added `public.clinic_security_policies` (configurable idle timeout `5..30` minutes defaulting to `10` minutes, strict RLS + FORCE RLS) and `public.audit_rls_posture()` (`super_admin` / `service_role` only, returning `0` rows when all `public.*` tables enforce RLS + FORCE RLS).
+
+### Session, Auth, Transport & Abuse Controls
+- **10-Minute Reception Idle Auto-Lock (`src/components/security/IdleSessionLock.tsx`):** Tracks throttled user interaction + wall-clock `Date.now()` comparisons resilient to laptop sleep/tab suspension, persists lock state in `sessionStorage` so browser refresh cannot bypass it, masks all clinical/financial screens behind an opaque blurred dialog, and verifies password unlock via a stateless anon client (preserving AAL2 cookies) while logging `security.session_locked` / `security.session_unlocked`.
+- **2FA / TOTP MFA & AAL2 Enforcement (`/security/mfa`, `/login/mfa`, `src/lib/supabase/middleware.ts`):** Native Supabase Auth TOTP enrollment with local QR canvas rendering (`qrcode`), verification before factor unenrollment, mandatory AAL2 step-up challenge for enrolled users, and optional `ENFORCE_PRIVILEGED_MFA=true` policy for `super_admin` and `clinic_owner`.
+- **Strict HTTP Security Headers & Sliding-Window Rate Limiting:** Enforces `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Permissions-Policy`, production `HSTS`, `Cache-Control: no-store, private` on clinic/admin APIs, and production CSP with zero `unsafe-eval`. Public queue, review, confirmation, and login endpoints enforce per-IP rate limits (in-memory + optional Upstash Redis REST) returning HTTP `429` with `Retry-After`.
+- **Production Runbook:** See [DEPLOYMENT_AND_SECURITY.md](file:///c:/مشاريع%20mit/مشروع%20المستشفيات%20والعيادات/docs/DEPLOYMENT_AND_SECURITY.md) for Vercel deployment, Cloudflare WAF expressions, live isolation verification (`scripts/verify-live-isolation.mjs`), and Saudi PDPL data residency migration.

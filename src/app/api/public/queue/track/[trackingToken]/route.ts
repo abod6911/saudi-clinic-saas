@@ -1,15 +1,27 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { projectPublicTicketStatus } from "@/lib/queue/logic";
+import {
+  buildRateLimitedJsonResponse,
+  checkRateLimit,
+  extractClientIpFromHeaders,
+  RATE_LIMIT_POLICIES,
+} from "@/lib/security/rate-limit";
 import { createSupabaseAnonServerClient } from "@/lib/supabase/anon";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 
 const uuidSchema = z.string().uuid();
 
 export async function GET(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ trackingToken: string }> }
 ) {
+  const ip = extractClientIpFromHeaders(request.headers);
+  const rl = await checkRateLimit(RATE_LIMIT_POLICIES.publicQueueTrack, ip);
+  if (!rl.allowed) {
+    return buildRateLimitedJsonResponse(rl);
+  }
+
   if (!isSupabaseConfigured()) {
     return NextResponse.json(
       { error: "NOT_CONFIGURED" },

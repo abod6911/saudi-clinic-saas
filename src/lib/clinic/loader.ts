@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { resolveEffectiveModules } from "@/lib/modules/resolver";
+import { clampIdleTimeoutMinutes } from "@/lib/security/idle";
 import {
   getVisibleModulesForRole,
   isTenantRole,
@@ -29,6 +30,7 @@ export interface ClinicWorkspaceContext {
   clinic: ClinicWithPlan;
   effectiveModules: EffectiveModuleMap;
   visibleModules: ModuleDefinition[];
+  idleTimeoutMinutes: number;
 }
 
 interface RawClinicWorkspaceRow {
@@ -121,6 +123,25 @@ export async function loadClinicWorkspaceContext(
     effectiveViewRole
   );
 
+  let idleTimeoutMinutes = clampIdleTimeoutMinutes(10);
+  try {
+    const { data: secPolicy } = await supabase
+      .from("clinic_security_policies")
+      .select("idle_timeout_minutes")
+      .eq("clinic_id", clinic.id)
+      .maybeSingle();
+    if (
+      secPolicy &&
+      typeof secPolicy.idle_timeout_minutes === "number"
+    ) {
+      idleTimeoutMinutes = clampIdleTimeoutMinutes(
+        secPolicy.idle_timeout_minutes
+      );
+    }
+  } catch {
+    // Gracefully fall back to 10-minute default if 0008 migration is not yet applied
+  }
+
   return {
     userId: ctx.userId,
     userEmail: ctx.email,
@@ -131,5 +152,6 @@ export async function loadClinicWorkspaceContext(
     clinic,
     effectiveModules,
     visibleModules,
+    idleTimeoutMinutes,
   };
 }

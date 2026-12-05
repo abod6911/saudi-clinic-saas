@@ -5,6 +5,7 @@ import {
   Building2,
   Eye,
   History,
+  KeyRound,
   LayoutDashboard,
   LogOut,
   ShieldCheck,
@@ -13,6 +14,7 @@ import {
 } from "lucide-react";
 import { CommandSearch } from "@/components/clinic/CommandSearch";
 import { ModuleIcon } from "@/components/modules/ModuleIcon";
+import { IdleSessionLock } from "@/components/security/IdleSessionLock";
 import {
   PLAN_META,
   SPECIALTY_META,
@@ -46,6 +48,7 @@ export function ClinicWorkspaceShell({
     isSuperAdmin,
     visibleModules,
     userEmail,
+    idleTimeoutMinutes,
   } = workspace;
 
   const querySuffix = isSuperAdmin ? `?as=${effectiveViewRole}` : "";
@@ -262,15 +265,30 @@ export function ClinicWorkspaceShell({
               <p className="ltr-field mt-1 truncate text-[11px] text-slate-500">
                 {userEmail}
               </p>
-              <form action="/auth/signout" method="post" className="mt-3">
-                <button
-                  type="submit"
-                  className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-100"
+              <div className="mt-3 space-y-2">
+                <Link
+                  href="/security/mfa"
+                  className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-teal-200 bg-teal-50/70 px-3 py-2 text-xs font-semibold text-teal-900 transition hover:bg-teal-100"
                 >
-                  <LogOut className="h-3.5 w-3.5" />
-                  تسجيل الخروج
-                </button>
-              </form>
+                  <KeyRound className="h-3.5 w-3.5" />
+                  التحقق الثنائي (2FA)
+                </Link>
+                <IdleSessionLock
+                  userEmail={userEmail}
+                  clinicId={clinic.id}
+                  idleTimeoutMinutes={idleTimeoutMinutes}
+                  variant="sidebar"
+                />
+                <form action="/auth/signout" method="post">
+                  <button
+                    type="submit"
+                    className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-100"
+                  >
+                    <LogOut className="h-3.5 w-3.5" />
+                    تسجيل الخروج
+                  </button>
+                </form>
+              </div>
             </div>
           </div>
         </aside>

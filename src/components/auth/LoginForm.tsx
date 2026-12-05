@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { AlertCircle, Loader2, Lock, Mail, ShieldCheck } from "lucide-react";
-import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import { signInWithPasswordAction } from "@/app/login/actions";
 import { loginSchema } from "@/lib/validation/schemas";
 
 interface LoginFormProps {
@@ -38,21 +38,33 @@ export function LoginForm({ nextPath }: LoginFormProps) {
 
     setIsLoading(true);
     try {
-      const supabase = createSupabaseBrowserClient();
-      const { error } = await supabase.auth.signInWithPassword({
+      const result = await signInWithPasswordAction({
         email: parsed.data.email,
         password: parsed.data.password,
       });
 
-      if (error) {
-        setSubmitError(
-          "تعذّر تسجيل الدخول. يرجى التحقق من البريد الإلكتروني وكلمة المرور."
-        );
+      if (!result.ok) {
+        if (result.fieldErrors) {
+          setFieldErrors({
+            email: result.fieldErrors.email?.[0],
+            password: result.fieldErrors.password?.[0],
+          });
+        }
+        if (result.messageAr) {
+          setSubmitError(result.messageAr);
+        }
         return;
       }
 
       const safeNext =
         nextPath.startsWith("/") && !nextPath.startsWith("//") ? nextPath : "/";
+
+      if (result.requiresMfa) {
+        router.push(`/login/mfa?next=${encodeURIComponent(safeNext)}`);
+        router.refresh();
+        return;
+      }
+
       router.push(safeNext);
       router.refresh();
     } catch {

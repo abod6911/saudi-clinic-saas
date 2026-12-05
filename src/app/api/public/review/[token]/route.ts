@@ -1,5 +1,11 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import {
+  buildRateLimitedJsonResponse,
+  checkRateLimit,
+  extractClientIpFromHeaders,
+  RATE_LIMIT_POLICIES,
+} from "@/lib/security/rate-limit";
 import { createSupabaseAnonServerClient } from "@/lib/supabase/anon";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { submitPublicReviewSchema } from "@/lib/validation/schemas";
@@ -12,9 +18,15 @@ const NO_STORE_HEADERS = {
 };
 
 export async function GET(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ token: string }> }
 ) {
+  const ip = extractClientIpFromHeaders(request.headers);
+  const rl = await checkRateLimit(RATE_LIMIT_POLICIES.publicReviewGet, ip);
+  if (!rl.allowed) {
+    return buildRateLimitedJsonResponse(rl);
+  }
+
   if (!isSupabaseConfigured()) {
     return NextResponse.json(
       { error: "SUPABASE_NOT_CONFIGURED", messageAr: "الخدمة غير مهيأة حالياً." },
@@ -59,6 +71,15 @@ export async function POST(
   request: Request,
   context: { params: Promise<{ token: string }> }
 ) {
+  const ip = extractClientIpFromHeaders(request.headers);
+  const rl = await checkRateLimit(RATE_LIMIT_POLICIES.publicReviewPost, ip);
+  if (!rl.allowed) {
+    return buildRateLimitedJsonResponse(
+      rl,
+      "تم تجاوز عدد محاولات إرسال التقييم المسموحة مؤقتاً. يرجى المحاولة بعد دقيقة."
+    );
+  }
+
   if (!isSupabaseConfigured()) {
     return NextResponse.json(
       { ok: false, message_ar: "الخدمة غير مهيأة حالياً." },

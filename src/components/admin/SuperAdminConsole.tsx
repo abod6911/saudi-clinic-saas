@@ -9,6 +9,7 @@ import {
   CheckCircle2,
   ExternalLink,
   History,
+  KeyRound,
   Layers,
   Loader2,
   LogOut,
@@ -26,6 +27,7 @@ import {
   updateClinicStatusAction,
 } from "@/app/admin/actions";
 import { ModuleIcon } from "@/components/modules/ModuleIcon";
+import { IdleSessionLock } from "@/components/security/IdleSessionLock";
 import {
   MODULE_LIST,
   MODULE_REGISTRY,
@@ -243,10 +245,23 @@ export function SuperAdminConsole({
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
             <span className="ltr-field hidden rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-700 sm:inline-block">
               {adminEmail}
             </span>
+            <Link
+              href="/security/mfa"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-teal-200 bg-teal-50/70 px-3 py-2 text-xs font-semibold text-teal-900 transition hover:bg-teal-100"
+            >
+              <KeyRound className="h-3.5 w-3.5" />
+              الأمان و 2FA
+            </Link>
+            <IdleSessionLock
+              userEmail={adminEmail}
+              clinicId={null}
+              idleTimeoutMinutes={10}
+              variant="header"
+            />
             <form action="/auth/signout" method="post">
               <button
                 type="submit"

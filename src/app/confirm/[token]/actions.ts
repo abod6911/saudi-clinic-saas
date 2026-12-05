@@ -1,6 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
+import {
+  checkRateLimit,
+  extractClientIpFromHeaders,
+  RATE_LIMIT_POLICIES,
+} from "@/lib/security/rate-limit";
 import { createSupabaseAnonServerClient } from "@/lib/supabase/anon";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import {
@@ -19,6 +25,17 @@ export interface PublicTokenDecisionResult {
 export async function respondToPublicAppointmentAction(
   rawInput: PublicTokenDecisionInput
 ): Promise<PublicTokenDecisionResult> {
+  const hdrs = await headers();
+  const ip = extractClientIpFromHeaders(hdrs);
+  const rl = await checkRateLimit(RATE_LIMIT_POLICIES.publicConfirmAction, ip);
+  if (!rl.allowed) {
+    return {
+      ok: false,
+      code: "RATE_LIMITED",
+      messageAr: `تم تجاوز الحد المسموح للطلبات مؤقتاً. يرجى المحاولة بعد ${rl.retryAfterSeconds} ثانية.`,
+    };
+  }
+
   if (!isSupabaseConfigured()) {
     return {
       ok: false,
