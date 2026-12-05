@@ -208,14 +208,14 @@ export default async function ClinicHomePage({
               })}
             </div>
 
-            <div className="mt-4 flex flex-wrap items-center gap-4 border-t border-slate-100 pt-3 text-[11px] text-slate-500">
+            <div className="mt-4 flex flex-wrap items-center gap-4 border-t border-slate-100 pt-3 text-xs text-slate-500">
               <span className="inline-flex items-center gap-1.5">
-                <ShieldCheck className="h-3.5 w-3.5 text-teal-700" />
-                الوصول المباشر عبر الرابط لأي موديول مقفول يعرض شاشة 403.
+                <ShieldCheck className="h-3.5 w-3.5 text-teal-700" strokeWidth={1.75} />
+                الأقسام غير المفعّلة أو خارج صلاحية الدور محمية تلقائياً.
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <Users className="h-3.5 w-3.5 text-teal-700" />
-                عزل كامل بين العيادات على مستوى PostgreSQL RLS.
+                <Users className="h-3.5 w-3.5 text-teal-700" strokeWidth={1.75} />
+                بيانات كل عيادة معزولة بالكامل عن العيادات الأخرى.
               </span>
             </div>
           </section>

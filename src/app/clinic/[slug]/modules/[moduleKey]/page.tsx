@@ -986,39 +986,23 @@ export default async function ClinicModulePage({
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-            <p className="text-xs font-semibold text-slate-500">
-              الطبقة الأولى (UI Gate)
-            </p>
-            <p className="mt-1 text-sm font-bold text-emerald-700">
-              تم التحقق بنجاح
-            </p>
-            <p className="mt-1 text-xs text-slate-600">
-              ظاهر في القائمة الجانبية لأن الموديول مفعّل ومطابق للدور.
+            <p className="text-xs font-medium text-slate-500">حالة القائمة</p>
+            <p className="mt-1 text-sm font-semibold text-emerald-700">
+              مفعّل ومتاح
             </p>
           </div>
 
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-            <p className="text-xs font-semibold text-slate-500">
-              الطبقة الثانية (Route Guard)
-            </p>
-            <p className="mt-1 text-sm font-bold text-emerald-700">
-              تم التحقق بنجاح (HTTP 200)
-            </p>
-            <p className="mt-1 text-xs text-slate-600">
-              تم تمرير فحص الجلسة والعضوية ومصفوفة الصلاحيات على الخادم.
+            <p className="text-xs font-medium text-slate-500">حالة الصلاحية</p>
+            <p className="mt-1 text-sm font-semibold text-emerald-700">
+              مصرّح للدور الحالي
             </p>
           </div>
 
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-            <p className="text-xs font-semibold text-slate-500">
-              خارطة البناء التشغيلي
-            </p>
-            <p className="mt-1 text-sm font-bold text-slate-900">
-              {mod.plannedPhaseAr}
-            </p>
-            <p className="mt-1 text-xs text-slate-600">
-              هيكل الموديول جاهز ومحمي بالكامل لاستقبال وحدات الأعمال في المرحلة
-              المجدولة.
+            <p className="text-xs font-medium text-slate-500">الحالة التشغيلية</p>
+            <p className="mt-1 text-sm font-semibold text-slate-900">
+              جاهز للاستخدام
             </p>
           </div>
         </div>

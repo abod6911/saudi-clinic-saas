@@ -404,12 +404,12 @@ export function SmartEmrModuleClient({
           <div className="flex items-start gap-2.5">
             <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
             <div>
-              <p className="font-bold">
-                تنبيه تشفير الملف الطبي (AES-256-GCM Fail-Closed)
+              <p className="font-semibold">
+                تنبيه إعدادات حماية الملف الطبي
               </p>
               <p className="mt-1">
                 {decryptionError ??
-                  "مفتاح EMR_ENCRYPTION_KEY غير مضبوط. قم بتوليده عبر الأمر `openssl rand -hex 32` وإضافته إلى `.env.local` لتفعيل التشفير السريري."}
+                  "يلزم تفعيل مفتاح التشفير السريري في إعدادات النظام قبل حفظ أو عرض الملاحظات الطبية."}
               </p>
             </div>
           </div>
@@ -460,17 +460,16 @@ export function SmartEmrModuleClient({
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-lg font-bold text-slate-900">
-                  الملف الطبي الذكي المشفّر (Smart EMR)
+                <h2 className="text-lg font-semibold text-slate-900">
+                  الملف الطبي الإلكتروني
                 </h2>
-                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800 ring-1 ring-emerald-200">
-                  <ShieldCheck className="h-3 w-3" />
-                  AES-256-GCM • محصور بالأطباء
+                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-medium text-emerald-800">
+                  <ShieldCheck className="h-3 w-3" strokeWidth={1.75} />
+                  سجل مشفّر • حصري للأطباء
                 </span>
               </div>
               <p className="text-xs text-slate-500">
-                توثيق سريري مشفّر • مخطط الأسنان FDI وخريطة الجلدية والليزر •
-                تقفيل الكشف بملحق طبي • صور مشفّرة بصلاحية دقيقتين
+                توثيق الكشوفات والمخططات العلاجية والوصفات الطبية والصور السريرية
               </p>
             </div>
           </div>
@@ -661,7 +660,7 @@ export function SmartEmrModuleClient({
 
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-rose-700">
-                    الحساسية الدوائية / الطبية (تُشفّر AES-256-GCM)
+                    الحساسية الدوائية والطبية
                   </label>
                   <input
                     type="text"
@@ -849,8 +848,7 @@ export function SmartEmrModuleClient({
                           : "توثيق كشف طبي جديد"}
                     </h3>
                     <p className="text-xs text-slate-500">
-                      تُشفّر جميع الحقول السريرية النصية بـ AES-256-GCM قبل
-                      تخزينها في قاعدة البيانات.
+                      تُحفظ جميع الملاحظات السريرية مشفّرة ومؤرّخة باسم الطبيب المعالج.
                     </p>
                   </div>
 

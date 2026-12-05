@@ -2,146 +2,201 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>منصة عيادتي السحابية — العرض التفاعلي المباشر | Saudi Clinic SaaS</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f766e" />
+  <title>عيادتي السحابية | نظام إدارة العيادات الطبية</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"></script>
-  <style>
-    body { font-family: 'IBM Plex Sans Arabic', system-ui, -apple-system, sans-serif; }
-    .ltr { direction: ltr; unicode-bidi: isolate; }
-    @media print { .no-print { display: none !important; } }
-  </style>
+  <link rel="stylesheet" href="./styles.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"></script>
 </head>
-<body class="bg-slate-50 text-slate-900 min-h-screen">
+<body class="min-h-screen bg-[#F8FAFC] text-slate-900">
 
-  <!-- Top Interactive Demo Banner & Role Simulator -->
-  <div class="no-print border-b border-indigo-200 bg-indigo-950 text-white">
-    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
-      <div class="flex flex-wrap items-center gap-2 text-xs">
-        <span class="rounded-full bg-emerald-500/20 px-2.5 py-0.5 font-bold text-emerald-300 ring-1 ring-emerald-400/40">عرض تفاعلي مباشر (GitHub Pages Demo)</span>
-        <span class="text-indigo-200">جرّب تبديل الأدوار والباقات وجميع الموديولات الستة فوراً داخل المتصفح:</span>
+  <!-- Subtle Top Role Preview Bar -->
+  <div class="no-print border-b border-slate-200 bg-slate-900 text-slate-100">
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-2 sm:px-6">
+      <div class="flex items-center gap-2 text-xs">
+        <span class="h-2 w-2 rounded-full bg-teal-400"></span>
+        <span class="text-slate-300">معاينة الصلاحية:</span>
+        <span id="top-role-label" class="font-semibold text-white">مالك العيادة</span>
       </div>
-      <div class="flex flex-wrap items-center gap-2">
-        <span class="text-[11px] text-indigo-300">الدور النشط:</span>
-        <div id="role-switcher" class="inline-flex rounded-lg bg-indigo-900 p-0.5 text-xs"></div>
-        <button id="btn-manual-lock" class="rounded-lg bg-amber-500/20 px-3 py-1 text-xs font-bold text-amber-200 ring-1 ring-amber-400/40 hover:bg-amber-500/30">🔒 قفل الشاشة الآن</button>
-      </div>
+      <div id="role-switcher" class="no-scrollbar flex items-center gap-1 overflow-x-auto rounded-lg bg-slate-800 p-0.5 text-[11px]"></div>
     </div>
   </div>
 
-  <!-- Layout -->
-  <div class="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 lg:flex-row">
+  <!-- Mobile Sticky Header (< 1024px) -->
+  <header class="no-print sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-slate-200 bg-white/95 px-3 backdrop-blur lg:hidden">
+    <div class="flex min-w-0 items-center gap-2">
+      <button id="btn-open-drawer" type="button" aria-label="فتح القائمة" class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50">
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+      </button>
+      <div class="min-w-0">
+        <p class="truncate text-sm font-semibold text-slate-900">عيادات النخبة التخصصية</p>
+        <p id="mobile-role-sub" class="truncate text-[11px] text-slate-500">مالك العيادة</p>
+      </div>
+    </div>
+    <button id="btn-lock-mobile" type="button" aria-label="قفل الشاشة" class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50">
+      <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+    </button>
+  </header>
 
-    <!-- RTL Sidebar -->
-    <aside class="no-print w-full shrink-0 lg:w-72 space-y-4">
-      <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-        <div class="flex items-center gap-3">
-          <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-teal-700 text-lg font-bold text-white">ع</div>
+  <!-- Mobile RTL Slide-Over Drawer -->
+  <div id="mobile-drawer" class="no-print hidden fixed inset-0 z-50 flex justify-start bg-slate-950/45 lg:hidden">
+    <div id="mobile-drawer-panel" class="flex h-full w-72 max-w-[85vw] flex-col border-l border-slate-200 bg-white shadow-xl">
+      <div class="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-3.5">
+        <div class="flex min-w-0 items-center gap-2.5">
+          <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-teal-700 text-sm font-semibold text-white">ن</div>
           <div class="min-w-0">
-            <h1 class="truncate text-base font-bold text-slate-900">عيادات النخبة التخصصية</h1>
-            <p class="text-xs text-slate-500">أسنان • جلدية • ليزر — الرياض</p>
+            <p class="truncate text-sm font-semibold text-slate-900">عيادات النخبة التخصصية</p>
+            <p id="drawer-plan-label" class="truncate text-[11px] text-slate-500">الباقة الشاملة</p>
           </div>
         </div>
-        <div class="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3 text-[11px]">
-          <span id="sidebar-plan-badge" class="rounded-md bg-teal-50 px-2 py-0.5 font-bold text-teal-800">باقة Pro</span>
-          <span class="rounded-full bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-700">نشطة</span>
-          <span id="sidebar-role-badge" class="rounded-md bg-slate-100 px-2 py-0.5 font-semibold text-slate-700">مالك العيادة</span>
+        <button id="btn-close-drawer" type="button" aria-label="إغلاق القائمة" class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <nav id="drawer-nav-content" class="flex-1 space-y-5 overflow-y-auto px-3 py-4"></nav>
+    </div>
+  </div>
+
+  <!-- Main Desktop + Mobile Shell -->
+  <div class="flex min-h-[calc(100vh-2.5rem)]">
+    <!-- Clean Light Clinical Desktop Sidebar (>= 1024px) -->
+    <aside class="no-print hidden w-64 shrink-0 border-l border-slate-200 bg-white lg:flex lg:flex-col">
+      <div class="border-b border-slate-100 p-4">
+        <div class="flex items-center gap-3">
+          <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-teal-700 text-sm font-semibold text-white">ن</div>
+          <div class="min-w-0">
+            <h1 class="truncate text-sm font-semibold text-slate-900">عيادات النخبة التخصصية</h1>
+            <p class="truncate text-xs text-slate-500">أسنان وجلدية — الرياض</p>
+          </div>
+        </div>
+        <div class="mt-3 flex items-center gap-1.5 text-[11px]">
+          <span id="sidebar-plan-badge" class="rounded-md border border-teal-200 bg-teal-50 px-2 py-0.5 font-medium text-teal-800">الباقة الشاملة</span>
+          <span class="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-medium text-emerald-800">
+            <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>نشطة
+          </span>
         </div>
       </div>
 
-      <nav class="rounded-2xl border border-slate-200 bg-white p-3 shadow-xs">
-        <p class="mb-2 px-3 text-[11px] font-bold text-slate-400">المساحة التشغيلية</p>
-        <ul id="nav-core" class="space-y-1"></ul>
-        <p class="mt-4 mb-2 px-3 text-[11px] font-bold text-slate-400">الموديولات المفعّلة لدورك (<span id="enabled-count">6</span>)</p>
-        <ul id="nav-modules" class="space-y-1"></ul>
-        <div id="nav-governance-wrap" class="mt-4"></div>
-      </nav>
+      <nav id="desktop-nav-content" class="flex-1 space-y-5 overflow-y-auto px-3 py-4"></nav>
 
-      <div class="rounded-2xl border border-slate-200 bg-white p-4 text-xs text-slate-600 shadow-xs space-y-2">
-        <p class="font-bold text-slate-900">النشر الإنتاجي (Full-Stack)</p>
-        <p class="leading-relaxed">هذه النسخة على <span class="ltr font-mono">github.io</span> تعمل محلياً ببيانات تجريبية. لتشغيل النسخة الكاملة مع Supabase RLS و AES-256-GCM انشر مستودع <span class="ltr font-mono">main</span> على Vercel.</p>
-        <a href="https://github.com/abod6911/saudi-clinic-saas" target="_blank" rel="noopener" class="inline-flex w-full items-center justify-center rounded-xl bg-slate-900 px-3 py-2 font-semibold text-white hover:bg-slate-800">عرض الكود على GitHub ↗</a>
+      <div class="border-t border-slate-100 p-3">
+        <p id="sidebar-role-badge" class="px-1 text-xs font-semibold text-slate-800">مالك العيادة</p>
+        <p class="ltr-field mt-0.5 truncate px-1 text-[11px] text-slate-500">owner@elite-clinic.sa</p>
       </div>
     </aside>
 
-    <!-- Main Workspace -->
-    <main class="min-w-0 flex-1 space-y-5">
-      <!-- Global Search Bar -->
-      <div class="no-print flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-xs">
-        <div class="relative flex-1 min-w-[220px]">
-          <input id="global-search" type="search" placeholder="ابحث فوراً عن مريض بالاسم أو آخر 4 أرقام من الجوال (مثال: نورة أو 4412)..." class="w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-2 text-sm focus:border-teal-600 focus:bg-white focus:outline-none" />
-          <div id="search-results" class="hidden absolute inset-x-0 top-11 z-30 rounded-xl border border-slate-200 bg-white p-2 shadow-lg"></div>
+    <!-- Main Content Column -->
+    <div class="flex min-w-0 flex-1 flex-col">
+      <!-- Desktop Sticky Top Header -->
+      <header class="no-print sticky top-0 z-20 hidden h-16 items-center justify-between gap-4 border-b border-slate-200 bg-white/95 px-6 backdrop-blur lg:flex">
+        <div class="relative w-full max-w-md">
+          <svg class="pointer-events-none absolute top-1/2 start-3 h-4 w-4 -translate-y-1/2 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input id="global-search" type="search" placeholder="بحث سريع عن مريض بالاسم أو آخر 4 أرقام..." class="min-h-[40px] w-full rounded-lg border border-slate-300 bg-slate-50 py-2 ps-9 pe-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-teal-700 focus:bg-white focus:outline-none" />
+          <div id="search-results" class="hidden absolute inset-x-0 top-11 z-40 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg"></div>
         </div>
-        <span id="toast-bar" class="hidden rounded-xl bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-800 ring-1 ring-emerald-200"></span>
+        <div class="flex shrink-0 items-center gap-2.5">
+          <span id="toast-bar" class="hidden rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-800"></span>
+          <button id="btn-lock-desktop" type="button" class="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50">
+            <svg class="h-4 w-4 text-slate-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <span>قفل الشاشة</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Mobile Search & Toast Bar -->
+      <div class="no-print border-b border-slate-200 bg-white px-4 py-2.5 lg:hidden">
+        <div class="relative">
+          <svg class="pointer-events-none absolute top-1/2 start-3 h-4 w-4 -translate-y-1/2 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input id="mobile-search" type="search" placeholder="بحث عن مريض..." class="min-h-[42px] w-full rounded-lg border border-slate-300 bg-slate-50 py-2 ps-9 pe-3 text-base text-slate-900 placeholder:text-slate-400 focus:border-teal-700 focus:bg-white focus:outline-none" />
+          <div id="mobile-search-results" class="hidden absolute inset-x-0 top-12 z-40 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg"></div>
+        </div>
+        <div id="mobile-toast-bar" class="hidden mt-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-800"></div>
       </div>
 
-      <!-- Dynamic Page Container -->
-      <div id="app-view" class="space-y-6"></div>
-    </main>
+      <!-- Workspace Content -->
+      <main id="app-view" class="mx-auto w-full max-w-7xl flex-1 space-y-5 px-4 py-5 pb-24 sm:px-6 md:pb-8"></main>
+    </div>
   </div>
 
-  <!-- Phase 7 Idle Auto-Lock Overlay -->
-  <div id="idle-lock-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/90 p-4 backdrop-blur-xl">
-    <div class="w-full max-w-md rounded-3xl border border-slate-700 bg-white p-7 text-center shadow-2xl">
-      <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-50 text-2xl text-amber-600 ring-1 ring-amber-200">🔒</div>
-      <h2 class="mt-4 text-xl font-extrabold text-slate-900">تم قفل الشاشة لحماية بيانات المرضى</h2>
-      <p class="mt-1.5 text-xs text-slate-600">قفل تلقائي بعد 10 دقائق خمول أو قفل فوري لأجهزة الاستقبال (Phase 7 Security Hardening).</p>
-      <p class="mt-2 text-xs font-semibold text-teal-700">كلمة مرور العرض التجريبي: <span class="ltr rounded bg-teal-50 px-2 py-0.5 font-mono">123456</span></p>
+  <!-- Fixed Mobile Bottom Navigation Bar (< 768px, iPhone safe-area aware) -->
+  <nav id="mobile-bottom-nav" aria-label="التنقل السريع" class="no-print fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"></nav>
+
+  <!-- Idle Screen Lock Overlay -->
+  <div id="idle-lock-modal" role="dialog" aria-modal="true" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/85 p-4 backdrop-blur-md">
+    <div class="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-xl sm:p-7">
+      <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-xl border border-teal-200 bg-teal-50 text-teal-700">
+        <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      </div>
+      <p class="mt-3 text-xs font-semibold text-teal-700">عيادات النخبة التخصصية</p>
+      <h2 class="mt-1 text-lg font-semibold text-slate-900">تم قفل الشاشة لحماية البيانات</h2>
+      <p class="mt-1 text-xs text-slate-500">أدخل كلمة المرور لاستئناف العمل (رمز الدخول: <span class="ltr-field font-mono font-semibold text-slate-700">123456</span>)</p>
       <form id="unlock-form" class="mt-5 space-y-3">
-        <input id="unlock-password" type="password" dir="ltr" placeholder="أدخل 123456 لفتح القفل" class="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-center text-sm focus:border-teal-600 focus:outline-none" />
-        <p id="unlock-error" class="hidden text-xs font-bold text-rose-600">كلمة المرور غير صحيحة (جرّب 123456)</p>
-        <button type="submit" class="w-full rounded-xl bg-teal-700 py-3 text-sm font-bold text-white hover:bg-teal-800">فك القفل واستئناف العمل</button>
+        <input id="unlock-password" type="password" dir="ltr" placeholder="••••••" class="min-h-[44px] w-full rounded-lg border border-slate-300 px-4 py-2 text-center text-base text-slate-900 focus:border-teal-700 focus:outline-none" />
+        <p id="unlock-error" class="hidden text-xs font-medium text-rose-700">كلمة المرور غير صحيحة. أدخل 123456 للمتابعة.</p>
+        <button type="submit" class="min-h-[44px] w-full rounded-lg bg-teal-700 text-sm font-semibold text-white transition-colors hover:bg-teal-800">فك القفل واستئناف العمل</button>
       </form>
     </div>
   </div>
 
   <script>
-    // =========================================================================
-    // Saudi Medical Clinic SaaS — Interactive 7-Phase Browser Demo Engine
-    // =========================================================================
+    const ICONS = {
+      dashboard: '<svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>',
+      users: '<svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+      sliders: '<svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></svg>',
+      calendar: '<svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg>',
+      monitor: '<svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg>',
+      heart: '<svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M11 2v2"/><path d="M5 2v2"/><path d="M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1"/><path d="M8 15a6 6 0 0 0 12 0v-3"/><circle cx="20" cy="10" r="2"/></svg>',
+      receipt: '<svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 17.5v-11"/></svg>',
+      bell: '<svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>',
+      star: '<svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
+      shield: '<svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg>',
+      more: '<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>',
+      lock: '<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>',
+      printer: '<svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg>'
+    };
+
     const MODULES = [
-      { key: 'appointments_whatsapp', name: 'المواعيد وتذكيرات واتساب', icon: '📅', roles: ['super_admin','clinic_owner','doctor','receptionist'] },
-      { key: 'live_queue', name: 'الطابور الذكي وشاشة الانتظار', icon: '📺', roles: ['super_admin','clinic_owner','doctor','receptionist'] },
-      { key: 'smart_emr', name: 'السجل الطبي الذكي (EMR)', icon: '🩺', roles: ['super_admin','clinic_owner','doctor'] },
-      { key: 'billing_packages', name: 'الفوترة (ZATCA) والباقات', icon: '🧾', roles: ['super_admin','clinic_owner','receptionist'] },
-      { key: 'auto_recall', name: 'استدعاء المرضى التلقائي', icon: '🔔', roles: ['super_admin','clinic_owner','receptionist'] },
-      { key: 'smart_reviews', name: 'تقييمات جوجل الذكية NFC/QR', icon: '⭐', roles: ['super_admin','clinic_owner'] }
+      { key: 'appointments_whatsapp', name: 'المواعيد والتذكيرات', short: 'المواعيد', icon: 'calendar', roles: ['super_admin','clinic_owner','doctor','receptionist'] },
+      { key: 'live_queue', name: 'الطابور وشاشة الانتظار', short: 'الطابور', icon: 'monitor', roles: ['super_admin','clinic_owner','doctor','receptionist'] },
+      { key: 'smart_emr', name: 'الملف الطبي الإلكتروني', short: 'الملف الطبي', icon: 'heart', roles: ['super_admin','clinic_owner','doctor'] },
+      { key: 'billing_packages', name: 'الفوترة والباقات', short: 'الفواتير', icon: 'receipt', roles: ['super_admin','clinic_owner','receptionist'] },
+      { key: 'auto_recall', name: 'استدعاء المرضى التلقائي', short: 'الاستدعاء', icon: 'bell', roles: ['super_admin','clinic_owner','receptionist'] },
+      { key: 'smart_reviews', name: 'تقييمات جوجل الذكية', short: 'التقييمات', icon: 'star', roles: ['super_admin','clinic_owner'] }
     ];
 
     const PLANS = {
-      starter: { name: 'Starter (الأساسية)', price: 399, modules: { appointments_whatsapp:true, live_queue:true, smart_emr:false, billing_packages:false, auto_recall:false, smart_reviews:false } },
-      growth:  { name: 'Growth (النمو)',     price: 799, modules: { appointments_whatsapp:true, live_queue:true, smart_emr:true,  billing_packages:true,  auto_recall:false, smart_reviews:false } },
-      pro:     { name: 'Pro (الاحترافية)',   price: 1299, modules: { appointments_whatsapp:true, live_queue:true, smart_emr:true,  billing_packages:true,  auto_recall:true,  smart_reviews:true  } },
-      custom:  { name: 'Custom (مخصصة)',     price: 0,   modules: { appointments_whatsapp:true, live_queue:true, smart_emr:true,  billing_packages:true,  auto_recall:true,  smart_reviews:true  } }
+      starter: { name: 'الأساسية', price: 399, modules: { appointments_whatsapp:true, live_queue:true, smart_emr:false, billing_packages:false, auto_recall:false, smart_reviews:false } },
+      growth:  { name: 'النمو',    price: 799, modules: { appointments_whatsapp:true, live_queue:true, smart_emr:true,  billing_packages:true,  auto_recall:false, smart_reviews:false } },
+      pro:     { name: 'الشاملة',  price: 1299, modules: { appointments_whatsapp:true, live_queue:true, smart_emr:true,  billing_packages:true,  auto_recall:true,  smart_reviews:true  } },
+      custom:  { name: 'مخصصة',    price: 0,   modules: { appointments_whatsapp:true, live_queue:true, smart_emr:true,  billing_packages:true,  auto_recall:true,  smart_reviews:true  } }
     };
 
     const ROLE_LABELS = {
-      super_admin: 'مدير المنصة',
+      super_admin: 'المدير',
       clinic_owner: 'مالك العيادة',
       doctor: 'الطبيب',
       receptionist: 'الاستقبال'
     };
 
     const TOOTH_STATES = [
-      { id: 'healthy', label: 'سليم', cls: 'bg-white border-slate-300 text-slate-700' },
-      { id: 'caries', label: 'تسوس', cls: 'bg-rose-100 border-rose-400 text-rose-800' },
-      { id: 'filling', label: 'حشوة', cls: 'bg-sky-100 border-sky-400 text-sky-800' },
-      { id: 'crown', label: 'تاج', cls: 'bg-amber-100 border-amber-400 text-amber-900' },
-      { id: 'rct', label: 'عصب', cls: 'bg-purple-100 border-purple-400 text-purple-900' },
-      { id: 'implant', label: 'زراعة', cls: 'bg-emerald-100 border-emerald-400 text-emerald-900' }
+      { label: 'سليم', cls: 'bg-white border-slate-300 text-slate-700' },
+      { label: 'تسوس', cls: 'bg-rose-50 border-rose-300 text-rose-800' },
+      { label: 'حشوة', cls: 'bg-sky-50 border-sky-300 text-sky-800' },
+      { label: 'تاج',  cls: 'bg-amber-50 border-amber-300 text-amber-800' },
+      { label: 'عصب',  cls: 'bg-orange-50 border-orange-300 text-orange-800' },
+      { label: 'زراعة', cls: 'bg-emerald-50 border-emerald-300 text-emerald-800' }
     ];
 
-    const DERMA_ZONES = [
-      'الوجه كامل','الجبهة','الخدين','الذقن والرقبة','الإبطين','الذراعين','الظهر','البطن','الساقين','البكيني','اليدين','فروة الرأس'
-    ];
+    const DERMA_ZONES = ['الوجه كامل','الجبهة','الخدين','الذقن والرقبة','الإبطين','الذراعين','الظهر','البطن','الساقين','البكيني','اليدين','فروة الرأس'];
 
     const state = {
       role: 'clinic_owner',
       view: 'overview',
       planCode: 'pro',
+      billingTab: 'invoices',
       enabledModules: { ...PLANS.pro.modules },
       doctors: [
         { id: 'd1', name: 'د. خالد المنصور', specialty: 'طب وجراحة الأسنان', slot: 30, commission: 25 },
@@ -149,7 +204,7 @@
       ],
       patients: [
         { id: 'p1', name: 'نورة القحطاني', phone: '+966501114412', gender: 'أنثى', blood: 'O+', allergies: 'حساسية البنسلين' },
-        { id: 'p2', name: 'فهد الدوسري', phone: '+966552228891', gender: 'ذكر', blood: 'A+', allergies: 'لا يوجد' },
+        { id: 'p2', name: 'فهد الدوسري', phone: '+966552228891', gender: 'ذكر', blood: 'A+', allergies: '' },
         { id: 'p3', name: 'ريم الشهري', phone: '+966543337720', gender: 'أنثى', blood: 'B+', allergies: 'حساسية اللاتكس' }
       ],
       appointments: [
@@ -166,373 +221,454 @@
       dentalChart: { 16: 1, 26: 2, 36: 3, 46: 4 },
       dermaZones: { 'الوجه كامل': true, 'الإبطين': true },
       encounters: [
-        { id: 'e1', patientId: 'p1', doctor: 'د. سارة العتيبي', complaint: 'رغبة في جلسة ليزر إزالة شعر — الجلسة الثالثة', plan: 'جهاز جنتل ماكس برو — تبريد هوائي + كريم ميبو 3 أيام', signed: true, date: '2026-12-05' }
+        { id: 'e1', patientId: 'p1', doctor: 'د. سارة العتيبي', complaint: 'جلسة ليزر إزالة شعر — الجلسة الثالثة', plan: 'جهاز جنتل ماكس برو مع تبريد هوائي وكريم مهدئ لمدة 3 أيام', signed: true, date: '2026-12-05' }
       ],
       invoices: [
-        { id: 'inv1', number: 'INV-2026-0001', patientId: 'p1', doctorId: 'd2', desc: 'باقة 6 جلسات ليزر فل بدي', subtotal: 1800, vatRate: 15, vat: 270, total: 2070, paid: 2070, status: 'paid', method: 'مدى' },
-        { id: 'inv2', number: 'INV-2026-0002', patientId: 'p2', doctorId: 'd1', desc: 'تنظيف أسنان وتلميع (مواطن معفى)', subtotal: 350, vatRate: 0, vat: 0, total: 350, paid: 200, status: 'partially_paid', method: 'تابي' }
+        { id: 'inv1', number: 'INV-2026-0001', patientId: 'p1', doctorId: 'd2', desc: 'باقة 6 جلسات ليزر جسم كامل', subtotal: 1800, vatRate: 15, vat: 270, total: 2070, paid: 2070, status: 'paid', method: 'مدى' },
+        { id: 'inv2', number: 'INV-2026-0002', patientId: 'p2', doctorId: 'd1', desc: 'تنظيف أسنان وتلميع (إعفاء مواطن)', subtotal: 350, vatRate: 0, vat: 0, total: 350, paid: 200, status: 'partially_paid', method: 'تابي' }
       ],
       packages: [
-        { id: 'pkg1', invoiceId: 'inv1', patientId: 'p1', name: 'باقة 6 جلسات ليزر فل بدي', total: 6, used: 2, status: 'active' }
-      ],
-      recallRules: [
-        { id: 'r1', name: 'اطمئنان بعد الزيارة', days: 3, active: true, template: 'أهلاً {{patient_name}}، نتمنى لك تمام العافية بعد زيارتك في عيادات النخبة.' },
-        { id: 'r2', name: 'رتوش الليزر', days: 14, active: true, template: 'مرحباً {{patient_name}}، حان موعد جلسة رتوش الليزر المجانية خلال 14 يوماً.' },
-        { id: 'r3', name: 'تنظيف الأسنان الدوري', days: 90, active: true, template: 'مرحباً {{patient_name}}، مرت 3 أشهر على آخر تنظيف أسنان! احجز موعدك الآن.' },
-        { id: 'r4', name: 'المتابعة النصف سنوية', days: 180, active: true, template: 'أهلاً {{patient_name}}، حان موعد الفحص الدوري كل 6 أشهر.' }
+        { id: 'pkg1', invoiceId: 'inv1', patientId: 'p1', name: 'باقة 6 جلسات ليزر جسم كامل', total: 6, used: 2, status: 'active' }
       ],
       recallTasks: [
-        { id: 'rt1', patientId: 'p1', type: 'رتوش الليزر (+14 يوم)', due: 'مستحق الآن', status: 'pending', msg: 'مرحباً نورة القحطاني، حان موعد جلسة رتوش الليزر في عيادات النخبة.' },
-        { id: 'rt2', patientId: 'p3', type: 'اطمئنان بعد الزيارة (+3 أيام)', due: 'بعد 3 أيام', status: 'sandbox_logged', msg: 'أهلاً ريم الشهري، نتمنى لك تمام العافية بعد زيارتك في عيادات النخبة.' }
+        { id: 'rt1', patientId: 'p1', type: 'رتوش الليزر (14 يوماً)', due: 'مستحق الآن', status: 'pending', msg: 'مرحباً نورة القحطاني، حان موعد جلسة رتوش الليزر في عيادات النخبة.' },
+        { id: 'rt2', patientId: 'p3', type: 'اطمئنان بعد الزيارة (3 أيام)', due: 'بعد 3 أيام', status: 'sent', msg: 'أهلاً ريم الشهري، نتمنى لك تمام العافية بعد زيارتك في عيادات النخبة.' }
       ],
-      reviewSettings: {
-        googleUrl: 'https://g.page/r/elite-saudi-clinic/review',
-        threshold: 4,
-        nfcToken: '8f3b2c1d-4e5a-4b6c-9d7e-1a2b3c4d5e6f'
-      },
+      reviewSettings: { googleUrl: 'https://g.page/r/elite-saudi-clinic/review', threshold: 4, nfcToken: '8f3b2c1d-4e5a-4b6c-9d7e-1a2b3c4d5e6f' },
       reviews: [
-        { id: 'rev1', rating: 5, routedTo: 'google_maps', source: 'واتساب بعد الفاتورة', patient: 'ريم الشهري', comment: 'خدمة رائعة واستقبال ممتاز جداً', status: 'not_required', notes: '' },
-        { id: 'rev2', rating: 2, routedTo: 'internal_inbox', source: 'ستاند الاستقبال NFC/QR', patient: 'زائر عبر الستاند', phone: '0509988776', comment: 'وقت الانتظار كان أطول من المتوقع بـ 25 دقيقة', status: 'open', notes: '' }
+        { id: 'rev1', rating: 5, routedTo: 'google_maps', source: 'واتساب بعد الفاتورة', patient: 'ريم الشهري', comment: 'خدمة ممتازة واستقبال راقٍ', status: 'not_required' },
+        { id: 'rev2', rating: 2, routedTo: 'internal_inbox', source: 'ستاند الاستقبال', patient: 'زائر العيادة', comment: 'وقت الانتظار كان أطول من المتوقع بـ 25 دقيقة', status: 'open' }
       ],
       auditLogs: [
-        { time: '19:00', role: 'مدير المنصة', action: 'تفعيل باقة Pro وجميع الموديولات الستة' },
-        { time: '19:05', role: 'مالك العيادة', action: 'إصدار فاتورة ضريبية ZATCA رقم INV-2026-0001' }
+        { time: '19:00', role: 'المدير', action: 'تفعيل الباقة الشاملة وجميع الأقسام الستة' },
+        { time: '19:05', role: 'مالك العيادة', action: 'إصدار فاتورة ضريبية رقم INV-2026-0001' }
       ]
     };
 
+    function statusPill(text, tone) {
+      const map = {
+        amber: 'bg-amber-50 text-amber-800 border-amber-200',
+        orange: 'bg-orange-50 text-orange-800 border-orange-200',
+        sky: 'bg-sky-50 text-sky-800 border-sky-200',
+        emerald: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+        rose: 'bg-rose-50 text-rose-800 border-rose-200',
+        slate: 'bg-slate-100 text-slate-600 border-slate-200',
+        teal: 'bg-teal-50 text-teal-800 border-teal-200'
+      };
+      const dot = {
+        amber: 'bg-amber-500', orange: 'bg-orange-500', sky: 'bg-sky-500',
+        emerald: 'bg-emerald-500', rose: 'bg-rose-600', slate: 'bg-slate-400', teal: 'bg-teal-600'
+      };
+      return `<span class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium ${map[tone] || map.slate}"><span class="h-1.5 w-1.5 rounded-full ${dot[tone] || dot.slate}"></span>${text}</span>`;
+    }
+
     function toast(msg) {
-      const el = document.getElementById('toast-bar');
-      el.textContent = '✓ ' + msg;
-      el.classList.remove('hidden');
+      ['toast-bar', 'mobile-toast-bar'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.remove('hidden');
+      });
       clearTimeout(window.__t);
-      window.__t = setTimeout(() => el.classList.add('hidden'), 3500);
+      window.__t = setTimeout(() => {
+        ['toast-bar', 'mobile-toast-bar'].forEach(id => document.getElementById(id)?.classList.add('hidden'));
+      }, 3500);
     }
 
     function logAudit(action) {
-      const now = new Date();
-      const hh = String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
-      state.auditLogs.unshift({ time: hh, role: ROLE_LABELS[state.role], action });
+      const d = new Date();
+      state.auditLogs.unshift({ time: String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0'), role: ROLE_LABELS[state.role], action });
     }
 
     function canAccess(modKey) {
       const mod = MODULES.find(m => m.key === modKey);
-      if (!mod) return false;
-      return Boolean(state.enabledModules[modKey]) && mod.roles.includes(state.role);
+      return Boolean(mod && state.enabledModules[modKey] && mod.roles.includes(state.role));
     }
 
     function encodeZatcaBase64(seller, vatNo, iso, total, vat) {
       const enc = new TextEncoder();
-      const fields = [[1, seller], [2, vatNo], [3, iso], [4, total], [5, vat]];
-      const chunks = [];
-      for (const [tag, val] of fields) {
-        const bytes = enc.encode(String(val));
-        chunks.push(tag, bytes.length, ...bytes);
+      const bytesList = [];
+      for (const [tag, val] of [[1,seller],[2,vatNo],[3,iso],[4,total],[5,vat]]) {
+        const b = enc.encode(String(val));
+        bytesList.push(tag, b.length, ...b);
       }
       let bin = '';
-      for (const b of chunks) bin += String.fromCharCode(b);
+      for (const x of bytesList) bin += String.fromCharCode(x);
       return btoa(bin);
     }
 
-    function drawQrCanvas(canvasId, text, size = 160) {
+    function drawQrCanvas(canvasId, text, size = 152) {
       setTimeout(() => {
         const c = document.getElementById(canvasId);
-        if (!c || !window.QRCode) return;
-        window.QRCode.toCanvas(c, text, { width: size, margin: 2, color: { dark: '#0f172a', light: '#ffffff' } });
-      }, 20);
+        if (!c) return;
+        if (window.QRCode && typeof window.QRCode.toCanvas === 'function') {
+          window.QRCode.toCanvas(c, text, { width: size, margin: 2, color: { dark: '#0f172a', light: '#ffffff' } });
+        } else {
+          // Graceful local canvas fallback if offline
+          c.width = size; c.height = size;
+          const ctx = c.getContext('2d');
+          ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, size, size);
+          ctx.fillStyle = '#0f172a';
+          const n = 21, cell = Math.floor((size - 16) / n);
+          let hash = 2166136261;
+          for (let i = 0; i < text.length; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 16777619);
+          for (let r = 0; r < n; r++) {
+            for (let col = 0; col < n; col++) {
+              const finder = (r < 7 && col < 7) || (r < 7 && col >= n - 7) || (r >= n - 7 && col < 7);
+              const bit = finder ? (r===0||r===6||col===0||col===6||r===n-1||col===n-1||(r>=2&&r<=4&&col>=2&&col<=4)||(r>=2&&r<=4&&col>=n-5&&col<=n-3)||(r>=n-5&&r<=n-3&&col>=2&&col<=4)) : (((hash ^ (r * 31 + col * 17)) & 3) === 0);
+              if (bit) ctx.fillRect(8 + col * cell, 8 + r * cell, cell, cell);
+            }
+          }
+        }
+      }, 30);
     }
 
-    function renderRoleSwitcher() {
-      const wrap = document.getElementById('role-switcher');
-      wrap.innerHTML = Object.entries(ROLE_LABELS).map(([k, label]) => `
-        <button onclick="setRole('${k}')" class="rounded-md px-2.5 py-1 font-semibold transition ${state.role === k ? 'bg-white text-indigo-950' : 'text-indigo-200 hover:text-white'}">${label}</button>
-      `).join('');
-      document.getElementById('sidebar-role-badge').textContent = ROLE_LABELS[state.role];
-      document.getElementById('sidebar-plan-badge').textContent = PLANS[state.planCode].name;
-    }
-
-    function renderSidebar() {
-      const coreItems = [
-        ...(state.role === 'super_admin' ? [{ id: 'super_admin', label: 'لوحة Super Admin (الباقات)', icon: '🛡️' }] : []),
-        { id: 'overview', label: 'نظرة عامة', icon: '📊' },
-        { id: 'patients', label: 'سجل المرضى والأطباء', icon: '👥' }
+    function buildNavMarkup(isDrawer) {
+      const core = [
+        ...(state.role === 'super_admin' ? [{ id: 'super_admin', label: 'إدارة المنصة والباقات', icon: 'sliders' }] : []),
+        { id: 'overview', label: 'لوحة اليوم', icon: 'dashboard' },
+        { id: 'patients', label: 'سجل المرضى', icon: 'users' }
       ];
-      document.getElementById('nav-core').innerHTML = coreItems.map(item => `
-        <li><button onclick="setView('${item.id}')" class="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold transition ${state.view === item.id ? 'bg-teal-700 text-white' : 'text-slate-700 hover:bg-slate-100'}"><span>${item.icon}</span><span>${item.label}</span></button></li>
-      `).join('');
+      const itemCls = (active) => `flex ${isDrawer ? 'min-h-[44px]' : 'min-h-[38px]'} w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors ${active ? 'bg-teal-50 font-semibold text-teal-800' : 'font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900'}`;
 
       const visibleMods = MODULES.filter(m => canAccess(m.key));
-      document.getElementById('enabled-count').textContent = visibleMods.length;
-      document.getElementById('nav-modules').innerHTML = MODULES.map(m => {
-        const enabled = state.enabledModules[m.key];
-        const roleAllowed = m.roles.includes(state.role);
-        const accessible = enabled && roleAllowed;
-        if (!accessible && state.role !== 'super_admin') {
-          return `<li><button onclick="setView('${m.key}')" class="flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs font-medium text-slate-400 hover:bg-rose-50 hover:text-rose-700"><span>${m.icon} ${m.name}</span><span class="rounded bg-slate-100 px-1.5 py-0.5 text-[10px]">${!enabled ? 'موقوف' : '403'}</span></button></li>`;
-        }
-        return `<li><button onclick="setView('${m.key}')" class="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium transition ${state.view === m.key ? 'bg-teal-700 font-semibold text-white' : 'text-slate-700 hover:bg-slate-100'}"><span>${m.icon}</span><span class="truncate">${m.name}</span></button></li>`;
-      }).join('');
-
       const canAudit = state.role === 'clinic_owner' || state.role === 'super_admin';
-      document.getElementById('nav-governance-wrap').innerHTML = canAudit ? `
-        <p class="mb-2 px-3 text-[11px] font-bold text-slate-400">الحوكمة والأمان (Phase 7)</p>
-        <button onclick="setView('audit')" class="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium transition ${state.view === 'audit' ? 'bg-teal-700 font-semibold text-white' : 'text-slate-700 hover:bg-slate-100'}"><span>🔐</span><span>سجل التدقيق و 2FA</span></button>
-      ` : '';
+
+      return `
+        <div>
+          <p class="mb-1.5 px-3 text-[11px] font-semibold text-slate-400">التشغيل اليومي</p>
+          <ul class="space-y-0.5">
+            ${core.map(c => `<li><button type="button" onclick="navigate('${c.id}')" class="${itemCls(state.view === c.id)}">${ICONS[c.icon]}<span>${c.label}</span></button></li>`).join('')}
+          </ul>
+        </div>
+        <div>
+          <p class="mb-1.5 px-3 text-[11px] font-semibold text-slate-400">الأقسام المفعّلة (${visibleMods.length})</p>
+          <ul class="space-y-0.5">
+            ${MODULES.map(m => {
+              const ok = canAccess(m.key);
+              const enabled = state.enabledModules[m.key];
+              if (!ok && state.role !== 'super_admin') {
+                return `<li><button type="button" onclick="navigate('${m.key}')" class="flex ${isDrawer ? 'min-h-[44px]' : 'min-h-[38px]'} w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-xs font-medium text-slate-400 hover:bg-slate-50"><span class="flex items-center gap-2.5 truncate">${ICONS[m.icon]}<span class="truncate">${m.name}</span></span><span class="rounded bg-slate-100 px-1.5 py-0.5 text-[10px]">${enabled ? 'مقيد' : 'موقوف'}</span></button></li>`;
+              }
+              return `<li><button type="button" onclick="navigate('${m.key}')" class="${itemCls(state.view === m.key)}">${ICONS[m.icon]}<span class="truncate">${m.name}</span></button></li>`;
+            }).join('')}
+          </ul>
+        </div>
+        ${canAudit ? `
+          <div>
+            <p class="mb-1.5 px-3 text-[11px] font-semibold text-slate-400">الإدارة والأمان</p>
+            <ul class="space-y-0.5">
+              <li><button type="button" onclick="navigate('audit')" class="${itemCls(state.view === 'audit')}">${ICONS.shield}<span>سجل التدقيق والأمان</span></button></li>
+            </ul>
+          </div>
+        ` : ''}`;
     }
 
-    function renderForbidden(mod) {
+    function renderBottomNav() {
+      const visibleMods = MODULES.filter(m => canAccess(m.key));
+      const m1 = visibleMods.find(m => m.key === 'appointments_whatsapp') || visibleMods[0];
+      const m2 = visibleMods.find(m => m.key === 'live_queue' && m !== m1) || visibleMods.find(m => m !== m1);
+      const btn = (id, icon, label) => `<button type="button" onclick="navigate('${id}')" class="flex min-h-[56px] flex-col items-center justify-center gap-1 text-[11px] ${state.view === id ? 'font-semibold text-teal-700' : 'font-medium text-slate-500'}">${icon}<span class="max-w-[64px] truncate">${label}</span></button>`;
+
+      document.getElementById('mobile-bottom-nav').innerHTML = `
+        <div class="grid grid-cols-5">
+          ${btn('overview', ICONS.dashboard, 'الرئيسية')}
+          ${m1 ? btn(m1.key, ICONS[m1.icon], m1.short) : '<span></span>'}
+          ${m2 ? btn(m2.key, ICONS[m2.icon], m2.short) : '<span></span>'}
+          ${btn('patients', ICONS.users, 'المرضى')}
+          <button type="button" onclick="openDrawer()" class="flex min-h-[56px] flex-col items-center justify-center gap-1 text-[11px] font-medium text-slate-500">${ICONS.more}<span>المزيد</span></button>
+        </div>`;
+    }
+
+    function renderShell() {
+      document.getElementById('role-switcher').innerHTML = Object.entries(ROLE_LABELS).map(([k, label]) => `
+        <button type="button" onclick="setRole('${k}')" class="shrink-0 rounded-md px-2.5 py-1 font-medium transition-colors ${state.role === k ? 'bg-white font-semibold text-slate-900' : 'text-slate-300 hover:text-white'}">${label}</button>
+      `).join('');
+      document.getElementById('top-role-label').textContent = ROLE_LABELS[state.role];
+      document.getElementById('mobile-role-sub').textContent = ROLE_LABELS[state.role];
+      document.getElementById('sidebar-role-badge').textContent = ROLE_LABELS[state.role];
+      document.getElementById('sidebar-plan-badge').textContent = 'الباقة ' + PLANS[state.planCode].name;
+      document.getElementById('drawer-plan-label').textContent = 'الباقة ' + PLANS[state.planCode].name;
+      document.getElementById('desktop-nav-content').innerHTML = buildNavMarkup(false);
+      document.getElementById('drawer-nav-content').innerHTML = buildNavMarkup(true);
+      renderBottomNav();
+    }
+
+    function renderLockedView(mod) {
       const enabled = state.enabledModules[mod.key];
       return `
-        <section class="rounded-2xl border border-rose-200 bg-white p-10 text-center shadow-xs">
-          <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-rose-50 text-3xl text-rose-600 ring-1 ring-rose-200">🚫</div>
-          <p class="ltr mt-4 text-xs font-bold tracking-widest text-rose-600">HTTP 403 • ${!enabled ? 'MODULE_DISABLED' : 'ROLE_FORBIDDEN'}</p>
-          <h2 class="mt-2 text-2xl font-bold text-slate-900">${!enabled ? 'الموديول غير مفعّل في باقتك الحالية' : 'غير مصرح لدورك بالوصول إلى هذا الموديول'}</h2>
-          <p class="mx-auto mt-2 max-w-md text-sm text-slate-600">
-            ${!enabled
-              ? `موديول "${mod.name}" موقوف في إعدادات الباقة. بدّل للدور "مدير المنصة" لتفعيله بضغطة زر.`
-              : `وفق مصفوفة الصلاحيات الصارمة (RBAC)، دور "${ROLE_LABELS[state.role]}" محجوب تماماً عن "${mod.name}" على مستوى الواجهة والراوتر وقاعدة البيانات.`}
+        <section class="rounded-xl border border-slate-200 bg-white px-6 py-12 text-center shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+          <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-xl border border-rose-200 bg-rose-50 text-rose-700">${ICONS.lock}</div>
+          <h2 class="mt-4 text-lg font-semibold text-slate-900">${enabled ? 'ليست لديك صلاحية الوصول لهذا القسم' : 'هذا القسم غير مفعّل في باقتك الحالية'}</h2>
+          <p class="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-slate-500">
+            ${enabled ? `حساب "${ROLE_LABELS[state.role]}" لا يملك صلاحية عرض "${mod.name}".` : `يمكن لمدير المنصة تفعيل قسم "${mod.name}" من لوحة الباقات.`}
           </p>
-          <button onclick="setView('overview')" class="mt-6 rounded-xl bg-teal-700 px-5 py-2.5 text-sm font-bold text-white hover:bg-teal-800">العودة للوحة الرئيسية</button>
+          <button type="button" onclick="navigate('overview')" class="mt-5 inline-flex min-h-[40px] items-center justify-center rounded-lg bg-teal-700 px-5 py-2 text-sm font-semibold text-white hover:bg-teal-800">العودة إلى لوحة اليوم</button>
         </section>`;
     }
 
     function renderView() {
       const root = document.getElementById('app-view');
       const mod = MODULES.find(m => m.key === state.view);
-      if (mod && !canAccess(mod.key)) {
-        root.innerHTML = renderForbidden(mod);
-        return;
-      }
+      if (mod && !canAccess(mod.key)) { root.innerHTML = renderLockedView(mod); return; }
 
       if (state.view === 'super_admin') {
         root.innerHTML = `
-          <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-6">
+          <div class="space-y-5">
             <div>
-              <h2 class="text-xl font-bold text-slate-900">🛡️ لوحة تحكم مدير المنصة (Super Admin — محرك الباقات والموديولات)</h2>
-              <p class="mt-1 text-sm text-slate-600">جرّب التبديل بين باقات Starter / Growth / Pro أو التحكم الفردي في أي موديول — ينعكس التغيير فوراً في القائمة الجانبية!</p>
+              <h2 class="text-xl font-semibold tracking-tight text-slate-900">إدارة المنصة والباقات</h2>
+              <p class="mt-0.5 text-xs text-slate-500">تحكّم بباقة العيادة والأقسام المفعّلة — ينعكس أي تعديل فوراً في القائمة والصلاحيات.</p>
             </div>
-            <div class="grid grid-cols-1 gap-3 sm:grid-cols-4">
-              ${Object.entries(PLANS).map(([code, p]) => `
-                <button onclick="switchPlan('${code}')" class="rounded-xl border p-4 text-right transition ${state.planCode === code ? 'border-teal-600 bg-teal-50 ring-1 ring-teal-600' : 'border-slate-200 hover:bg-slate-50'}">
-                  <p class="font-bold text-slate-900">${p.name}</p>
-                  <p class="mt-1 text-xs font-bold text-teal-700">${p.price > 0 ? p.price + ' ر.س / شهر' : 'تسعير مخصص'}</p>
-                </button>
-              `).join('')}
-            </div>
-            <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
-              ${MODULES.map(m => `
-                <div class="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 p-4">
-                  <div>
-                    <p class="font-bold text-slate-900">${m.icon} ${m.name}</p>
-                    <p class="ltr text-xs font-mono text-slate-500">${m.key}</p>
-                  </div>
-                  <button onclick="toggleModule('${m.key}')" class="rounded-full px-4 py-1.5 text-xs font-bold transition ${state.enabledModules[m.key] ? 'bg-emerald-600 text-white' : 'bg-slate-300 text-slate-700'}">
-                    ${state.enabledModules[m.key] ? 'مفعّل ✓' : 'موقوف'}
-                  </button>
+            <section class="rounded-xl border border-slate-200 bg-white p-4 sm:p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)] space-y-5">
+              <div>
+                <h3 class="text-sm font-semibold text-slate-900">الباقة الأساسية</h3>
+                <div class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  ${Object.entries(PLANS).map(([code, p]) => `
+                    <button type="button" onclick="switchPlan('${code}')" class="min-h-[76px] rounded-xl border p-3.5 text-right transition-colors ${state.planCode === code ? 'border-teal-700 bg-teal-50/70' : 'border-slate-200 bg-white hover:bg-slate-50'}">
+                      <p class="text-sm font-semibold text-slate-900">${p.name}</p>
+                      <p class="num-tabular mt-1 text-xs font-medium text-teal-800">${p.price > 0 ? p.price + ' ر.س / شهر' : 'تسعير مخصص'}</p>
+                    </button>
+                  `).join('')}
                 </div>
-              `).join('')}
-            </div>
-          </section>`;
+              </div>
+              <div class="border-t border-slate-100 pt-5">
+                <h3 class="text-sm font-semibold text-slate-900">الأقسام المفعّلة للعيادة</h3>
+                <div class="mt-3 grid grid-cols-1 gap-2.5 md:grid-cols-2">
+                  ${MODULES.map(m => `
+                    <div class="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/60 px-4 py-3">
+                      <div class="flex items-center gap-2.5 text-slate-700">
+                        <span class="text-teal-700">${ICONS[m.icon]}</span>
+                        <span class="text-sm font-medium text-slate-900">${m.name}</span>
+                      </div>
+                      <button type="button" onclick="toggleModule('${m.key}')" class="min-h-[34px] rounded-lg px-3.5 text-xs font-semibold transition-colors ${state.enabledModules[m.key] ? 'bg-teal-700 text-white' : 'border border-slate-300 bg-white text-slate-600'}">
+                        ${state.enabledModules[m.key] ? 'مفعّل' : 'موقوف'}
+                      </button>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            </section>
+          </div>`;
         return;
       }
 
       if (state.view === 'overview') {
         const revTotal = state.invoices.reduce((s, i) => s + (i.status === 'refunded' ? 0 : i.paid), 0);
+        const visibleMods = MODULES.filter(m => canAccess(m.key));
         root.innerHTML = `
-          <section class="grid grid-cols-2 gap-4 sm:grid-cols-4">
-            <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs"><p class="text-xs font-semibold text-slate-500">المرضى المسجلون</p><p class="mt-1 text-2xl font-extrabold text-slate-900">${state.patients.length}</p></div>
-            <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs"><p class="text-xs font-semibold text-slate-500">مواعيد اليوم</p><p class="mt-1 text-2xl font-extrabold text-teal-700">${state.appointments.length}</p></div>
-            <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs"><p class="text-xs font-semibold text-slate-500">في طابور الانتظار</p><p class="mt-1 text-2xl font-extrabold text-amber-600">${state.tickets.filter(t=>t.status==='waiting').length}</p></div>
-            <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs"><p class="text-xs font-semibold text-slate-500">التحصيل اليومي</p><p class="mt-1 text-2xl font-extrabold text-emerald-700">${revTotal.toLocaleString()} ر.س</p></div>
-          </section>
-          <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
-            <h2 class="text-lg font-bold text-slate-900">الموديولات الستة الجاهزة للتجربة</h2>
-            <p class="mt-1 text-xs text-slate-500">اضغط على أي موديول لتجربته تفاعلياً، أو بدّل الدور من الشريط العلوي لاختبار حماية الصلاحيات (RBAC 403).</p>
-            <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              ${MODULES.map(m => {
-                const ok = canAccess(m.key);
-                return `
-                  <button onclick="setView('${m.key}')" class="rounded-2xl border p-4 text-right transition ${ok ? 'border-slate-200 bg-slate-50/70 hover:border-teal-500 hover:bg-teal-50/40' : 'border-rose-200 bg-rose-50/40 opacity-75'}">
-                    <div class="flex items-center justify-between">
-                      <span class="text-2xl">${m.icon}</span>
-                      <span class="rounded-full px-2 py-0.5 text-[11px] font-bold ${ok ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700'}">${ok ? 'مفتوح' : 'محجوب 403'}</span>
-                    </div>
-                    <p class="mt-3 font-bold text-slate-900">${m.name}</p>
-                    <p class="ltr mt-0.5 text-[11px] font-mono text-slate-500">${m.key}</p>
-                  </button>`;
-              }).join('')}
+          <div class="space-y-5">
+            <div>
+              <h2 class="text-xl font-semibold tracking-tight text-slate-900">لوحة اليوم</h2>
+              <p class="mt-0.5 text-xs text-slate-500">ملخص التشغيل اليومي لعيادات النخبة التخصصية</p>
             </div>
-          </section>`;
+            <section class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+              <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]"><p class="text-xs font-medium text-slate-500">المرضى المسجلون</p><p class="num-tabular mt-2 text-2xl font-semibold text-slate-900">${state.patients.length}</p></div>
+              <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]"><p class="text-xs font-medium text-slate-500">مواعيد اليوم</p><p class="num-tabular mt-2 text-2xl font-semibold text-teal-700">${state.appointments.length}</p></div>
+              <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]"><p class="text-xs font-medium text-slate-500">في الانتظار</p><p class="num-tabular mt-2 text-2xl font-semibold text-amber-700">${state.tickets.filter(t=>t.status==='waiting').length}</p></div>
+              <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]"><p class="text-xs font-medium text-slate-500">التحصيل اليومي</p><p class="num-tabular mt-2 text-2xl font-semibold text-emerald-700">${revTotal.toLocaleString()} <span class="text-xs font-medium">ر.س</span></p></div>
+            </section>
+            <section class="rounded-xl border border-slate-200 bg-white p-4 sm:p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+              <h3 class="text-base font-semibold text-slate-900">الأقسام المتاحة لك (${visibleMods.length})</h3>
+              <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                ${visibleMods.map(m => `
+                  <button type="button" onclick="navigate('${m.key}')" class="flex min-h-[72px] items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4 text-right transition-colors hover:border-teal-600/50 hover:bg-teal-50/40">
+                    <div class="flex items-center gap-3">
+                      <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-teal-200 bg-teal-50 text-teal-700">${ICONS[m.icon]}</div>
+                      <span class="text-sm font-semibold text-slate-900">${m.name}</span>
+                    </div>
+                    <span class="text-xs font-medium text-teal-700">فتح</span>
+                  </button>
+                `).join('')}
+              </div>
+            </section>
+          </div>`;
         return;
       }
 
       if (state.view === 'patients') {
         root.innerHTML = `
-          <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-5">
-            <h2 class="text-lg font-bold text-slate-900">👥 سجل المرضى (${state.patients.length})</h2>
-            <form onsubmit="addPatient(event)" class="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:grid-cols-4">
-              <input id="np-name" required placeholder="الاسم الكامل للمريض" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm" />
-              <input id="np-phone" required dir="ltr" placeholder="05XXXXXXXX" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm" />
-              <select id="np-gender" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"><option value="أنثى">أنثى</option><option value="ذكر">ذكر</option></select>
-              <button class="rounded-xl bg-teal-700 px-4 py-2 text-sm font-bold text-white hover:bg-teal-800">+ إضافة مريض</button>
-            </form>
-            <div class="divide-y divide-slate-100">
-              ${state.patients.map(p => `
-                <div class="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
-                  <div>
-                    <p class="font-bold text-slate-900">${p.name} <span class="rounded bg-slate-100 px-2 py-0.5 text-xs font-normal text-slate-600">${p.gender}</span></p>
-                    <p class="ltr text-xs font-mono text-slate-500">${p.phone}</p>
+          <div class="space-y-5">
+            <h2 class="text-xl font-semibold tracking-tight text-slate-900">سجل المرضى (${state.patients.length})</h2>
+            <section class="rounded-xl border border-slate-200 bg-white p-4 sm:p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)] space-y-5">
+              <form onsubmit="addPatient(event)" class="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4 sm:grid-cols-4">
+                <input id="np-name" required placeholder="الاسم الكامل" class="min-h-[44px] sm:min-h-[40px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-teal-700 focus:outline-none" />
+                <input id="np-phone" required dir="ltr" placeholder="05XXXXXXXX" class="ltr-field min-h-[44px] sm:min-h-[40px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-teal-700 focus:outline-none" />
+                <select id="np-gender" class="min-h-[44px] sm:min-h-[40px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-teal-700 focus:outline-none"><option value="أنثى">أنثى</option><option value="ذكر">ذكر</option></select>
+                <button type="submit" class="min-h-[44px] sm:min-h-[40px] rounded-lg bg-teal-700 px-4 text-sm font-semibold text-white hover:bg-teal-800">إضافة مريض</button>
+              </form>
+              <div class="divide-y divide-slate-100">
+                ${state.patients.map(p => `
+                  <div class="flex flex-col gap-3 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+                    <div class="space-y-1">
+                      <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-sm font-semibold text-slate-900">${p.name}</span>
+                        ${statusPill(p.gender, 'slate')}
+                      </div>
+                      <p class="ltr-field text-xs text-slate-500">${p.phone}</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                      ${canAccess('smart_emr') ? `<button type="button" onclick="openEmrFor('${p.id}')" class="min-h-[38px] rounded-lg border border-teal-200 bg-teal-50 px-3 text-xs font-semibold text-teal-800 hover:bg-teal-100">الملف الطبي</button>` : ''}
+                      ${canAccess('appointments_whatsapp') ? `<button type="button" onclick="navigate('appointments_whatsapp')" class="min-h-[38px] rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-50">حجز موعد</button>` : ''}
+                    </div>
                   </div>
-                  <button onclick="openEmrFor('${p.id}')" class="rounded-lg border border-teal-200 bg-teal-50 px-3 py-1.5 text-xs font-bold text-teal-800 hover:bg-teal-100">فتح السجل الطبي</button>
-                </div>
-              `).join('')}
-            </div>
-          </section>`;
+                `).join('')}
+              </div>
+            </section>
+          </div>`;
         return;
       }
 
       if (state.view === 'appointments_whatsapp') {
+        const statusMeta = {
+          scheduled: ['محجوز', 'amber'],
+          waiting: ['في الانتظار', 'orange'],
+          in_progress: ['داخل العيادة', 'sky'],
+          completed: ['مكتمل', 'emerald']
+        };
         root.innerHTML = `
-          <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-5">
+          <div class="space-y-5">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <h2 class="text-lg font-bold text-slate-900">📅 الحجز الذكي وتذكيرات واتساب (Module 1)</h2>
-              <span class="rounded-full bg-indigo-50 px-3 py-1 text-xs font-bold text-indigo-700">WhatsApp Sandbox متصل</span>
+              <h2 class="text-xl font-semibold tracking-tight text-slate-900">المواعيد والتذكيرات</h2>
+              ${statusPill('تذكيرات واتساب نشطة', 'emerald')}
             </div>
-            <form onsubmit="addAppointment(event)" class="grid grid-cols-1 gap-3 rounded-xl border border-teal-200 bg-teal-50/40 p-4 sm:grid-cols-5">
-              <select id="ap-pat" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">${state.patients.map(p=>`<option value="${p.id}">${p.name}</option>`).join('')}</select>
-              <select id="ap-doc" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">${state.doctors.map(d=>`<option value="${d.id}">${d.name}</option>`).join('')}</select>
-              <input id="ap-time" type="time" value="11:30" required class="ltr rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm" />
-              <input id="ap-srv" required value="كشف واستشارة" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm" />
-              <button class="rounded-xl bg-teal-700 px-4 py-2 text-sm font-bold text-white hover:bg-teal-800">حجز الموعد</button>
-            </form>
-            <div class="space-y-3">
-              ${state.appointments.map(a => {
-                const pat = state.patients.find(p=>p.id===a.patientId);
-                const doc = state.doctors.find(d=>d.id===a.doctorId);
-                return `
-                  <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
-                    <div>
-                      <p class="font-bold text-slate-900"><span class="ltr font-mono text-teal-700">${a.time}</span> — ${pat?.name || ''} • <span class="text-xs text-slate-600">${a.service}</span></p>
-                      <p class="text-xs text-slate-500">${doc?.name || ''} • الحالة: <strong>${a.status}</strong></p>
-                    </div>
-                    <div class="flex flex-wrap gap-2">
-                      ${a.status !== 'completed' ? `<button onclick="completeAppt('${a.id}')" class="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700">✓ إتمام الزيارة (يُطلق الاستدعاء التلقائي)</button>` : '<span class="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">مكتمل ✓</span>'}
-                      <button onclick="toast('تم إرسال رسالة واتساب تأكيد للمريض ' + '${pat?.name}')" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100">إرسال تذكير واتساب</button>
-                    </div>
-                  </div>`;
-              }).join('')}
-            </div>
-          </section>`;
+            <section class="rounded-xl border border-slate-200 bg-white p-4 sm:p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)] space-y-5">
+              <form onsubmit="addAppointment(event)" class="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4 sm:grid-cols-2 lg:grid-cols-5">
+                <select id="ap-pat" class="min-h-[44px] sm:min-h-[40px] rounded-lg border border-slate-300 bg-white px-3 text-sm">${state.patients.map(p=>`<option value="${p.id}">${p.name}</option>`).join('')}</select>
+                <select id="ap-doc" class="min-h-[44px] sm:min-h-[40px] rounded-lg border border-slate-300 bg-white px-3 text-sm">${state.doctors.map(d=>`<option value="${d.id}">${d.name}</option>`).join('')}</select>
+                <input id="ap-time" type="time" value="11:30" required class="ltr-field min-h-[44px] sm:min-h-[40px] rounded-lg border border-slate-300 bg-white px-3 text-sm" />
+                <input id="ap-srv" required value="كشف واستشارة" class="min-h-[44px] sm:min-h-[40px] rounded-lg border border-slate-300 bg-white px-3 text-sm" />
+                <button type="submit" class="min-h-[44px] sm:min-h-[40px] rounded-lg bg-teal-700 px-4 text-sm font-semibold text-white hover:bg-teal-800">حجز موعد</button>
+              </form>
+              <div class="space-y-3">
+                ${state.appointments.map(a => {
+                  const pat = state.patients.find(p=>p.id===a.patientId);
+                  const doc = state.doctors.find(d=>d.id===a.doctorId);
+                  const [lbl, tone] = statusMeta[a.status] || ['محجوز','amber'];
+                  return `
+                    <div class="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
+                      <div class="space-y-1">
+                        <div class="flex flex-wrap items-center gap-2">
+                          <span class="ltr-field rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-800">${a.time}</span>
+                          <span class="text-sm font-semibold text-slate-900">${pat?.name || ''}</span>
+                          ${statusPill(lbl, tone)}
+                        </div>
+                        <p class="text-xs text-slate-500">${a.service} • ${doc?.name || ''}</p>
+                      </div>
+                      <div class="flex flex-wrap gap-2">
+                        ${a.status !== 'completed' ? `<button type="button" onclick="completeAppt('${a.id}')" class="min-h-[38px] rounded-lg bg-teal-700 px-3 text-xs font-semibold text-white hover:bg-teal-800">إتمام الزيارة</button>` : ''}
+                        <button type="button" onclick="toast('تم إرسال تذكير واتساب للمريض ${pat?.name || ''}')" class="min-h-[38px] rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-50">إرسال تذكير</button>
+                      </div>
+                    </div>`;
+                }).join('')}
+              </div>
+            </section>
+          </div>`;
         return;
       }
 
       if (state.view === 'live_queue') {
         const current = state.tickets.find(t => t.status === 'in_room');
         const waiting = state.tickets.filter(t => t.status === 'waiting');
-        const trackUrl = location.href.split('#')[0] + '#queue-' + (waiting[0]?.code || current?.code || 'Q-001');
+        const trackUrl = location.href.split('#')[0] + '#ticket-' + (waiting[0]?.code || current?.code || 'Q-001');
         root.innerHTML = `
-          <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-4">
-              <div class="flex items-center justify-between">
-                <h2 class="text-lg font-bold text-slate-900">📺 إدارة الطابور الذكي (Module 2)</h2>
-                <button onclick="callNextTicket()" class="rounded-xl bg-teal-700 px-4 py-2 text-xs font-bold text-white hover:bg-teal-800">📢 استدعاء المريض التالي</button>
-              </div>
-              <form onsubmit="issueTicket(event)" class="flex flex-wrap gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
-                <select id="qt-pat" class="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs">${state.patients.map(p=>`<option value="${p.id}">${p.name}</option>`).join('')}</select>
-                <select id="qt-pri" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"><option value="normal">عادي</option><option value="urgent">عاجل</option></select>
-                <button class="rounded-lg bg-slate-900 px-4 py-2 text-xs font-bold text-white">+ إصدار تذكرة</button>
-              </form>
-              <div class="space-y-2">
-                ${state.tickets.map(t => {
-                  const pat = state.patients.find(p=>p.id===t.patientId);
-                  return `<div class="flex items-center justify-between rounded-xl border p-3 text-sm ${t.status==='in_room'?'border-teal-400 bg-teal-50':'border-slate-200 bg-white'}">
-                    <div><span class="ltr font-mono font-extrabold text-teal-800">${t.code}</span> — <strong>${pat?.name}</strong> ${t.priority==='urgent'?'<span class="rounded bg-rose-100 px-2 py-0.5 text-[11px] font-bold text-rose-700">عاجل</span>':''}</div>
-                    <span class="text-xs font-bold text-slate-600">${t.status==='in_room'?'بالعيادة الآن':t.status==='waiting'?'في الانتظار':'مكتمل'}</span>
-                  </div>`;
-                }).join('')}
-              </div>
-            </section>
-            <section class="rounded-2xl border-2 border-slate-800 bg-slate-950 p-6 text-white shadow-lg">
-              <div class="flex items-center justify-between border-b border-slate-800 pb-3">
-                <p class="text-sm font-bold text-teal-400">شاشة صالة الانتظار (Zero-PII TV Board)</p>
-                <span class="rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[11px] text-emerald-300">● مباشر</span>
-              </div>
-              <div class="mt-5 grid grid-cols-2 items-center gap-4">
-                <div class="rounded-2xl bg-slate-900 p-5 text-center ring-1 ring-teal-500/40">
-                  <p class="text-xs text-slate-400">الرقم الحالي</p>
-                  <p class="ltr mt-2 font-mono text-5xl font-extrabold text-teal-400">${current ? current.code : '---'}</p>
-                  <p class="mt-2 text-xs font-semibold text-slate-300">${current ? current.room : 'بانتظار الاستدعاء'}</p>
+          <div class="space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <h2 class="text-xl font-semibold tracking-tight text-slate-900">الطابور وشاشة الانتظار</h2>
+              <button type="button" onclick="callNextTicket()" class="min-h-[42px] rounded-lg bg-teal-700 px-4 text-sm font-semibold text-white hover:bg-teal-800">استدعاء المريض التالي</button>
+            </div>
+            <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
+              <section class="rounded-xl border border-slate-200 bg-white p-4 sm:p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)] space-y-4">
+                <form onsubmit="issueTicket(event)" class="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                  <select id="qt-pat" class="min-h-[42px] rounded-lg border border-slate-300 bg-white px-3 text-sm">${state.patients.map(p=>`<option value="${p.id}">${p.name}</option>`).join('')}</select>
+                  <select id="qt-pri" class="min-h-[42px] rounded-lg border border-slate-300 bg-white px-3 text-sm"><option value="normal">أولوية عادية</option><option value="urgent">حالة عاجلة</option></select>
+                  <button type="submit" class="min-h-[42px] rounded-lg bg-slate-900 px-4 text-sm font-semibold text-white hover:bg-slate-800">إصدار تذكرة</button>
+                </form>
+                <div class="space-y-2.5">
+                  ${state.tickets.map(t => {
+                    const pat = state.patients.find(p=>p.id===t.patientId);
+                    return `
+                      <div class="flex items-center justify-between gap-3 rounded-xl border p-3.5 ${t.status==='in_room'?'border-teal-300 bg-teal-50/50':'border-slate-200 bg-white'}">
+                        <div class="flex items-center gap-2.5">
+                          <span class="ltr-field rounded-md bg-slate-900 px-2.5 py-1 text-xs font-semibold text-white">${t.code}</span>
+                          <span class="text-sm font-semibold text-slate-900">${pat?.name || ''}</span>
+                          ${t.priority==='urgent' ? statusPill('عاجل','rose') : ''}
+                        </div>
+                        ${statusPill(t.status==='in_room'?'داخل العيادة':t.status==='waiting'?'في الانتظار':'مكتمل', t.status==='in_room'?'sky':t.status==='waiting'?'orange':'emerald')}
+                      </div>`;
+                  }).join('')}
                 </div>
-                <div class="flex flex-col items-center rounded-2xl bg-white p-4 text-slate-900">
-                  <canvas id="qr-queue"></canvas>
-                  <p class="mt-2 text-[11px] font-bold text-slate-600">امسح لتتبع دورك من جوالك</p>
+              </section>
+              <section class="rounded-xl border border-slate-800 bg-slate-950 p-5 sm:p-6 text-white">
+                <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                  <span class="text-sm font-semibold text-slate-200">شاشة صالة الانتظار</span>
+                  <span class="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-400"><span class="h-2 w-2 rounded-full bg-emerald-400"></span>مباشر</span>
                 </div>
-              </div>
-              <p class="mt-4 text-center text-[11px] text-slate-400">لا يظهر أي اسم مريض على الشاشة حفاظاً على الخصوصية (Zero-PII).</p>
-            </section>
+                <div class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 items-center">
+                  <div class="rounded-xl border border-slate-800 bg-slate-900 p-5 text-center">
+                    <p class="text-xs text-slate-400">الدور الحالي</p>
+                    <p class="ltr-field mt-2 text-5xl font-bold tracking-tight text-teal-400">${current ? current.code : '---'}</p>
+                    <p class="mt-2 text-xs font-medium text-slate-300">${current ? current.room : 'بانتظار الاستدعاء'}</p>
+                  </div>
+                  <div class="flex flex-col items-center rounded-xl bg-white p-4 text-slate-900">
+                    <canvas id="qr-queue"></canvas>
+                    <p class="mt-2 text-[11px] font-medium text-slate-600">امسح الكود لتتبع دورك</p>
+                  </div>
+                </div>
+              </section>
+            </div>
           </div>`;
-        drawQrCanvas('qr-queue', trackUrl, 130);
+        drawQrCanvas('qr-queue', trackUrl, 132);
         return;
       }
 
       if (state.view === 'smart_emr') {
         const pat = state.patients.find(p=>p.id===state.emrPatientId) || state.patients[0];
-        const upperTeeth = [18,17,16,15,14,13,12,11,21,22,23,24,25,26,27,28];
-        const lowerTeeth = [48,47,46,45,44,43,42,41,31,32,33,34,35,36,37,38];
+        const upper = [18,17,16,15,14,13,12,11,21,22,23,24,25,26,27,28];
+        const lower = [48,47,46,45,44,43,42,41,31,32,33,34,35,36,37,38];
         root.innerHTML = `
-          <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-6">
-            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+          <div class="space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 class="text-lg font-bold text-slate-900">🩺 السجل الطبي الذكي — تشفير AES-256-GCM (Module 3)</h2>
-                <p class="text-xs text-slate-500">المريض: <strong>${pat.name}</strong> • فصيلة الدم: <strong>${pat.blood}</strong> • التنبيهات: <span class="font-bold text-rose-700">${pat.allergies}</span></p>
+                <h2 class="text-xl font-semibold tracking-tight text-slate-900">الملف الطبي الإلكتروني</h2>
+                <p class="mt-0.5 text-xs text-slate-500">المريض: ${pat.name} • فصيلة الدم: ${pat.blood}</p>
               </div>
-              <select onchange="openEmrFor(this.value)" class="rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold">${state.patients.map(p=>`<option value="${p.id}" ${p.id===pat.id?'selected':''}>${p.name}</option>`).join('')}</select>
+              <select onchange="openEmrFor(this.value)" class="min-h-[40px] rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium">${state.patients.map(p=>`<option value="${p.id}" ${p.id===pat.id?'selected':''}>${p.name}</option>`).join('')}</select>
             </div>
-
-            <!-- Interactive FDI Dental Chart -->
-            <div>
-              <h3 class="text-sm font-bold text-slate-900">مخطط الأسنان التفاعلي (FDI 32 Tooth Chart) — اضغط على أي سن لتغيير حالته</h3>
-              <div class="mt-2 flex flex-wrap gap-1.5 text-[11px]">${TOOTH_STATES.map(s=>`<span class="rounded border px-2 py-0.5 font-semibold ${s.cls}">${s.label}</span>`).join('')}</div>
-              <div class="mt-3 space-y-2 overflow-x-auto pb-1">
-                <div class="grid min-w-[640px] grid-cols-16 gap-1" style="grid-template-columns: repeat(16, minmax(0,1fr));">
-                  ${upperTeeth.map(t => {
-                    const st = TOOTH_STATES[state.dentalChart[t] || 0];
-                    return `<button onclick="cycleTooth(${t})" class="rounded-lg border py-2 text-center text-xs font-bold transition hover:scale-105 ${st.cls}"><div class="ltr font-mono">${t}</div><div class="text-[9px]">${st.label}</div></button>`;
-                  }).join('')}
-                </div>
-                <div class="grid min-w-[640px] grid-cols-16 gap-1" style="grid-template-columns: repeat(16, minmax(0,1fr));">
-                  ${lowerTeeth.map(t => {
-                    const st = TOOTH_STATES[state.dentalChart[t] || 0];
-                    return `<button onclick="cycleTooth(${t})" class="rounded-lg border py-2 text-center text-xs font-bold transition hover:scale-105 ${st.cls}"><div class="ltr font-mono">${t}</div><div class="text-[9px]">${st.label}</div></button>`;
-                  }).join('')}
+            ${pat.allergies ? `<div class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-800">تنبيه حساسية طبية: ${pat.allergies}</div>` : ''}
+            <section class="rounded-xl border border-slate-200 bg-white p-4 sm:p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)] space-y-6">
+              <div>
+                <h3 class="text-sm font-semibold text-slate-900">مخطط الأسنان (FDI)</h3>
+                <p class="mt-0.5 text-xs text-slate-500">اضغط على أي سن لتحديث حالته السريرية</p>
+                <div class="mt-3 space-y-2 overflow-x-auto pb-1">
+                  <div class="grid min-w-[600px] gap-1" style="grid-template-columns:repeat(16,minmax(0,1fr));">
+                    ${upper.map(t => { const st = TOOTH_STATES[state.dentalChart[t]||0]; return `<button type="button" onclick="cycleTooth(${t})" class="rounded-lg border py-2 text-center text-xs font-semibold ${st.cls}"><div class="ltr-field">${t}</div><div class="text-[9px] font-medium">${st.label}</div></button>`; }).join('')}
+                  </div>
+                  <div class="grid min-w-[600px] gap-1" style="grid-template-columns:repeat(16,minmax(0,1fr));">
+                    ${lower.map(t => { const st = TOOTH_STATES[state.dentalChart[t]||0]; return `<button type="button" onclick="cycleTooth(${t})" class="rounded-lg border py-2 text-center text-xs font-semibold ${st.cls}"><div class="ltr-field">${t}</div><div class="text-[9px] font-medium">${st.label}</div></button>`; }).join('')}
+                  </div>
                 </div>
               </div>
-            </div>
-
-            <!-- Interactive 12-Zone Dermatology / Laser Chart -->
-            <div>
-              <h3 class="text-sm font-bold text-slate-900">خريطة الجلدية والليزر (12 منطقة)</h3>
-              <div class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4 md:grid-cols-6">
-                ${DERMA_ZONES.map(z => `
-                  <button onclick="toggleDermaZone('${z}')" class="rounded-xl border px-3 py-2 text-xs font-bold transition ${state.dermaZones[z] ? 'border-teal-600 bg-teal-600 text-white' : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'}">${z}</button>
+              <div class="border-t border-slate-100 pt-5">
+                <h3 class="text-sm font-semibold text-slate-900">خريطة الجلدية والليزر</h3>
+                <div class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 md:grid-cols-6">
+                  ${DERMA_ZONES.map(z => `<button type="button" onclick="toggleDermaZone('${z}')" class="min-h-[40px] rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${state.dermaZones[z] ? 'border-teal-700 bg-teal-700 text-white' : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'}">${z}</button>`).join('')}
+                </div>
+              </div>
+              <div class="border-t border-slate-100 pt-5 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <h3 class="text-sm font-semibold text-slate-900">الكشوفات والوصفات الطبية</h3>
+                  <button type="button" onclick="window.print()" class="no-print inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50">${ICONS.printer}<span>طباعة الوصفة A4</span></button>
+                </div>
+                ${state.encounters.map(e => `
+                  <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-4 text-xs space-y-1.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2"><strong class="text-slate-900">${e.doctor}</strong>${statusPill('معتمد ومقفول','emerald')}</div>
+                    <p class="text-slate-700"><strong>الشكوى:</strong> ${e.complaint}</p>
+                    <p class="text-slate-700"><strong>الخطة العلاجية:</strong> ${e.plan}</p>
+                  </div>
                 `).join('')}
               </div>
-            </div>
-
-            <!-- Clinical Encounter + A4 Print -->
-            <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
-              <div class="flex items-center justify-between">
-                <h3 class="text-sm font-bold text-slate-900">التدوين السريري والوصفة الطبية</h3>
-                <button onclick="window.print()" class="no-print rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-slate-800">🖨️ طباعة الوصفة A4</button>
-              </div>
-              ${state.encounters.map(e => `
-                <div class="rounded-xl border border-slate-200 bg-white p-3 text-xs space-y-1">
-                  <div class="flex justify-between"><strong class="text-slate-900">${e.doctor}</strong><span class="rounded-full bg-emerald-100 px-2 py-0.5 font-bold text-emerald-800">موقّع وغير قابل للتعديل 🔒</span></div>
-                  <p class="text-slate-700"><strong>الشكوى:</strong> ${e.complaint}</p>
-                  <p class="text-slate-700"><strong>الخطة العلاجية:</strong> ${e.plan}</p>
-                </div>
-              `).join('')}
-            </div>
-          </section>`;
+            </section>
+          </div>`;
         return;
       }
 
@@ -540,272 +676,221 @@
         const latestInv = state.invoices[0];
         const zatcaB64 = encodeZatcaBase64('عيادات النخبة التخصصية', '300000000000003', new Date().toISOString(), latestInv.total.toFixed(2), latestInv.vat.toFixed(2));
         root.innerHTML = `
-          <div class="space-y-6">
-            <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-5">
-              <h2 class="text-lg font-bold text-slate-900">🧾 الفوترة الضريبية السعودية (ZATCA Phase 1 QR) والباقات (Module 4)</h2>
-              <form onsubmit="issueInvoice(event)" class="grid grid-cols-1 gap-3 rounded-xl border border-teal-200 bg-teal-50/40 p-4 sm:grid-cols-5">
-                <select id="inv-pat" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs">${state.patients.map(p=>`<option value="${p.id}">${p.name}</option>`).join('')}</select>
-                <input id="inv-desc" required value="جلسة تنظيف بشرة هيدرافيشل" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs" />
-                <input id="inv-amt" type="number" min="10" required value="450" class="ltr rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs" />
-                <select id="inv-vat" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"><option value="15">ضريبة 15% (تجميل/مقيم)</option><option value="0">0% (مواطن معفى طبياً)</option></select>
-                <button class="rounded-xl bg-teal-700 px-4 py-2 text-xs font-bold text-white hover:bg-teal-800">إصدار فاتورة ZATCA</button>
-              </form>
-
-              <div class="grid grid-cols-1 gap-5 lg:grid-cols-3">
-                <div class="lg:col-span-2 space-y-3">
-                  ${state.invoices.map(inv => {
-                    const pat = state.patients.find(p=>p.id===inv.patientId);
-                    return `<div class="rounded-xl border border-slate-200 bg-slate-50/70 p-4 text-xs flex flex-wrap items-center justify-between gap-3">
-                      <div>
-                        <p class="font-bold text-slate-900"><span class="ltr font-mono">${inv.number}</span> — ${pat?.name} • ${inv.desc}</p>
-                        <p class="mt-1 text-slate-600">الإجمالي: <strong>${inv.total.toFixed(2)} ر.س</strong> (ضريبة ${inv.vatRate}%: ${inv.vat.toFixed(2)}) • المدفوع: ${inv.paid.toFixed(2)} ر.س</p>
+          <div class="space-y-5">
+            <h2 class="text-xl font-semibold tracking-tight text-slate-900">الفوترة الضريبية والباقات</h2>
+            <div class="no-scrollbar flex flex-nowrap gap-1.5 overflow-x-auto border-b border-slate-200 pb-2.5">
+              ${[['invoices','الفواتير والدفعات'],['packages','باقات الجلسات']].map(([id,lbl]) => `
+                <button type="button" onclick="state.billingTab='${id}';renderView()" class="min-h-[40px] shrink-0 rounded-lg px-4 text-xs font-semibold transition-colors ${state.billingTab===id?'bg-teal-700 text-white':'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'}">${lbl}</button>
+              `).join('')}
+            </div>
+            ${state.billingTab === 'invoices' ? `
+              <section class="rounded-xl border border-slate-200 bg-white p-4 sm:p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)] space-y-5">
+                <form onsubmit="issueInvoice(event)" class="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4 sm:grid-cols-2 lg:grid-cols-5">
+                  <select id="inv-pat" class="min-h-[42px] rounded-lg border border-slate-300 bg-white px-3 text-sm">${state.patients.map(p=>`<option value="${p.id}">${p.name}</option>`).join('')}</select>
+                  <input id="inv-desc" required value="جلسة عناية بالبشرة" class="min-h-[42px] rounded-lg border border-slate-300 bg-white px-3 text-sm" />
+                  <input id="inv-amt" type="number" min="10" required value="450" class="ltr-field min-h-[42px] rounded-lg border border-slate-300 bg-white px-3 text-sm" />
+                  <select id="inv-vat" class="min-h-[42px] rounded-lg border border-slate-300 bg-white px-3 text-sm"><option value="15">ضريبة 15%</option><option value="0">0% (إعفاء طبي للمواطن)</option></select>
+                  <button type="submit" class="min-h-[42px] rounded-lg bg-teal-700 px-4 text-sm font-semibold text-white hover:bg-teal-800">إصدار فاتورة</button>
+                </form>
+                <div class="grid grid-cols-1 gap-5 lg:grid-cols-3">
+                  <div class="space-y-3 lg:col-span-2">
+                    ${state.invoices.map(inv => {
+                      const pat = state.patients.find(p=>p.id===inv.patientId);
+                      const [lbl, tone] = inv.status==='paid'?['مدفوعة','emerald']:inv.status==='refunded'?['مرتجع','slate']:['دفع جزئي','amber'];
+                      return `
+                        <div class="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
+                          <div class="space-y-1">
+                            <div class="flex flex-wrap items-center gap-2">
+                              <span class="ltr-field text-xs font-semibold text-slate-700">${inv.number}</span>
+                              <span class="text-sm font-semibold text-slate-900">${pat?.name || ''}</span>
+                              ${statusPill(lbl, tone)}
+                            </div>
+                            <p class="text-xs text-slate-500">${inv.desc}</p>
+                            <p class="num-tabular text-xs font-medium text-slate-700">الإجمالي: <strong>${inv.total.toFixed(2)} ر.س</strong> • الضريبة (${inv.vatRate}%): ${inv.vat.toFixed(2)} ر.س</p>
+                          </div>
+                          ${inv.status !== 'refunded' && (state.role==='clinic_owner'||state.role==='super_admin') ? `<button type="button" onclick="refundInvoice('${inv.id}')" class="min-h-[38px] shrink-0 rounded-lg border border-rose-200 bg-rose-50 px-3 text-xs font-semibold text-rose-800 hover:bg-rose-100">إصدار إشعار دائن</button>` : ''}
+                        </div>`;
+                    }).join('')}
+                  </div>
+                  <div class="flex flex-col items-center justify-center rounded-xl border border-slate-200 bg-slate-50/70 p-5 text-center">
+                    <p class="text-xs font-semibold text-slate-900">رمز الفاتورة الضريبية (ZATCA)</p>
+                    <p class="ltr-field mt-0.5 text-[11px] text-slate-500">${latestInv.number}</p>
+                    <div class="mt-3 rounded-xl border border-slate-200 bg-white p-2.5"><canvas id="qr-zatca"></canvas></div>
+                  </div>
+                </div>
+              </section>
+            ` : `
+              <section class="rounded-xl border border-slate-200 bg-white p-4 sm:p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)] space-y-3">
+                ${state.packages.map(pkg => {
+                  const pat = state.patients.find(p=>p.id===pkg.patientId);
+                  const pct = Math.round((pkg.used / pkg.total) * 100);
+                  return `
+                    <div class="rounded-xl border border-slate-200 bg-white p-4 space-y-3">
+                      <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div><p class="text-sm font-semibold text-slate-900">${pkg.name}</p><p class="text-xs text-slate-500">${pat?.name || ''}</p></div>
+                        ${pkg.status==='active' && pkg.used < pkg.total ? `<button type="button" onclick="redeemPkg('${pkg.id}')" class="min-h-[38px] rounded-lg bg-teal-700 px-3.5 text-xs font-semibold text-white hover:bg-teal-800">خصم جلسة</button>` : statusPill(pkg.status==='cancelled'?'ملغاة بإشعار دائن':'مكتملة', pkg.status==='cancelled'?'slate':'emerald')}
                       </div>
-                      <div class="flex items-center gap-2">
-                        <span class="rounded-full px-2.5 py-1 font-bold ${inv.status==='paid'?'bg-emerald-100 text-emerald-800':inv.status==='refunded'?'bg-rose-100 text-rose-800':'bg-amber-100 text-amber-800'}">${inv.status==='paid'?'مدفوعة':inv.status==='refunded'?'مرتجع (إشعار دائن)':'دفع جزئي'}</span>
-                        ${inv.status !== 'refunded' && (state.role==='clinic_owner'||state.role==='super_admin') ? `<button onclick="refundInvoice('${inv.id}')" class="rounded-lg border border-rose-200 bg-white px-2.5 py-1 font-bold text-rose-700 hover:bg-rose-50">إصدار إشعار دائن</button>` : ''}
+                      <div class="space-y-1">
+                        <div class="flex justify-between text-xs text-slate-600"><span>التقدم</span><span class="num-tabular font-semibold">${pkg.used} من ${pkg.total} جلسات</span></div>
+                        <div class="h-2 w-full overflow-hidden rounded-full bg-slate-100"><div class="h-full bg-teal-700" style="width:${pct}%"></div></div>
                       </div>
                     </div>`;
-                  }).join('')}
-                </div>
-                <div class="flex flex-col items-center justify-center rounded-2xl border border-slate-200 bg-slate-50 p-4 text-center">
-                  <p class="text-xs font-bold text-teal-800">رمز ZATCA Phase 1 TLV الحقيقي</p>
-                  <p class="ltr mt-0.5 text-[11px] font-mono text-slate-500">${latestInv.number}</p>
-                  <div class="mt-3 rounded-xl bg-white p-2.5 shadow-xs"><canvas id="qr-zatca"></canvas></div>
-                  <p class="mt-2 text-[10px] text-slate-500">قابل للقراءة بتطبيق هيئة الزكاة والضريبة والجمارك</p>
-                </div>
-              </div>
-            </section>
-
-            <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-3">
-              <h3 class="text-base font-bold text-slate-900">🎁 باقات الجلسات النشطة (تُلغى تلقائياً عند الإشعار الدائن)</h3>
-              ${state.packages.map(pkg => {
-                const pat = state.patients.find(p=>p.id===pkg.patientId);
-                return `<div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm">
-                  <div><strong>${pkg.name}</strong> — ${pat?.name} <span class="text-xs text-slate-500">(المستخدم: ${pkg.used} / ${pkg.total})</span></div>
-                  ${pkg.status === 'active' && pkg.used < pkg.total
-                    ? `<button onclick="redeemPkg('${pkg.id}')" class="rounded-lg bg-teal-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-teal-800">خصم جلسة (-1)</button>`
-                    : `<span class="rounded-full bg-rose-100 px-3 py-1 text-xs font-bold text-rose-800">${pkg.status==='cancelled'?'ملغاة (بسبب إشعار دائن)':'مكتملة'}</span>`}
-                </div>`;
-              }).join('')}
-            </section>
+                }).join('')}
+              </section>
+            `}
           </div>`;
-        drawQrCanvas('qr-zatca', zatcaB64, 150);
+        if (state.billingTab === 'invoices') drawQrCanvas('qr-zatca', zatcaB64, 148);
         return;
       }
 
       if (state.view === 'auto_recall') {
         root.innerHTML = `
-          <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-5">
+          <div class="space-y-5">
             <div class="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 class="text-lg font-bold text-slate-900">🔔 استدعاء المرضى التلقائي (Module 5 — 3 / 14 / 90 / 180 يوم)</h2>
-                <p class="text-xs text-slate-500">تُضاف مهام المتابعة تلقائياً عند إتمام أي موعد أو سداد أي فاتورة.</p>
+                <h2 class="text-xl font-semibold tracking-tight text-slate-900">استدعاء المرضى التلقائي</h2>
+                <p class="mt-0.5 text-xs text-slate-500">تذكير المرضى بالمتابعات الدورية بعد الزيارات تلقائياً</p>
               </div>
-              <button onclick="dispatchRecalls()" class="rounded-xl bg-teal-700 px-4 py-2 text-xs font-bold text-white hover:bg-teal-800">📤 إرسال التذكيرات المستحقة الآن</button>
+              <button type="button" onclick="dispatchRecalls()" class="min-h-[42px] rounded-lg bg-teal-700 px-4 text-sm font-semibold text-white hover:bg-teal-800">إرسال التذكيرات المستحقة</button>
             </div>
-            <div class="space-y-3">
+            <section class="space-y-3">
               ${state.recallTasks.map(t => {
                 const pat = state.patients.find(p=>p.id===t.patientId);
-                return `<div class="rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs space-y-2">
-                  <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div><strong class="text-sm text-slate-900">${pat?.name}</strong> • <span class="rounded-full bg-teal-50 px-2 py-0.5 font-bold text-teal-800">${t.type}</span></div>
-                    <span class="rounded-full px-2.5 py-0.5 font-bold ${t.status==='pending'?'bg-amber-100 text-amber-800':'bg-indigo-100 text-indigo-800'}">${t.status==='pending'?'بانتظار الإرسال':'تم الإرسال (Sandbox) ✓'}</span>
-                  </div>
-                  <p class="rounded-lg bg-white p-2.5 text-slate-700 border border-slate-200">${t.msg}</p>
-                </div>`;
+                return `
+                  <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] space-y-2.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <div class="flex flex-wrap items-center gap-2"><span class="text-sm font-semibold text-slate-900">${pat?.name || ''}</span>${statusPill(t.type,'teal')}</div>
+                      ${statusPill(t.status==='pending'?'بانتظار الإرسال':'تم الإرسال', t.status==='pending'?'amber':'emerald')}
+                    </div>
+                    <p class="rounded-lg bg-slate-50 p-3 text-xs leading-relaxed text-slate-700">${t.msg}</p>
+                  </div>`;
               }).join('')}
-            </div>
-          </section>`;
+            </section>
+          </div>`;
         return;
       }
 
       if (state.view === 'smart_reviews') {
         const standUrl = location.href.split('#')[0] + '#review-' + state.reviewSettings.nfcToken;
         root.innerHTML = `
-          <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-4">
-              <h2 class="text-lg font-bold text-slate-900">⭐ محاكي التوجيه الذكي (4-5 نجوم ← Google Maps | 1-3 ← صندوق المدير)</h2>
-              <div class="rounded-2xl border border-teal-200 bg-teal-50/40 p-5 text-center space-y-3">
-                <p class="text-sm font-bold text-slate-900">جرّب التقييم كمريض الآن:</p>
-                <div class="flex justify-center gap-2 text-3xl">
-                  ${[1,2,3,4,5].map(n => `<button onclick="simulateReview(${n})" class="rounded-xl bg-white px-3 py-2 shadow-xs ring-1 ring-slate-200 transition hover:scale-110 hover:bg-amber-50" title="${n} نجوم">${n}⭐</button>`).join('')}
-                </div>
-                <div id="review-sim-out" class="text-xs font-semibold text-slate-600">اضغط على أي نجمة لترى التوجيه الذكي فوراً</div>
-              </div>
-
-              <div class="space-y-3">
-                <h3 class="text-sm font-bold text-slate-900">صندوق الشكاوى الداخلي (محصّن ضد الحذف والتعديل 🔒)</h3>
-                ${state.reviews.filter(r=>r.routedTo==='internal_inbox').map(r => `
-                  <div class="rounded-xl border border-rose-200 bg-rose-50/40 p-4 text-xs space-y-2">
-                    <div class="flex justify-between"><span class="font-bold text-rose-800">${r.rating} / 5 نجوم — ${r.patient}</span><span class="rounded-full px-2 py-0.5 font-bold ${r.status==='resolved'?'bg-emerald-100 text-emerald-800':'bg-rose-100 text-rose-800'}">${r.status==='resolved'?'تمت المعالجة':'مفتوحة'}</span></div>
-                    <p class="rounded-lg bg-white p-2.5 text-slate-800 border border-slate-200">${r.comment}</p>
-                    ${r.status !== 'resolved' ? `<button onclick="resolveComplaint('${r.id}')" class="rounded-lg bg-teal-700 px-3 py-1.5 font-bold text-white hover:bg-teal-800">توثيق المعالجة والإغلاق</button>` : ''}
+          <div class="space-y-5">
+            <h2 class="text-xl font-semibold tracking-tight text-slate-900">تقييمات جوجل الذكية</h2>
+            <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
+              <section class="rounded-xl border border-slate-200 bg-white p-4 sm:p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)] space-y-5">
+                <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-4 text-center space-y-3">
+                  <p class="text-sm font-semibold text-slate-900">اختبار تجربة التقييم</p>
+                  <div class="flex justify-center gap-1.5">
+                    ${[1,2,3,4,5].map(n => `<button type="button" onclick="simulateReview(${n})" class="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-slate-200 bg-white text-sm font-semibold text-slate-700 hover:border-teal-600 hover:bg-teal-50 hover:text-teal-800">${n}</button>`).join('')}
                   </div>
-                `).join('')}
-              </div>
-            </section>
-
-            <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs text-center space-y-4">
-              <h3 class="text-base font-bold text-slate-900">📱 ستاند الاستقبال الذكي (NFC &amp; QR)</h3>
-              <div class="mx-auto max-w-xs rounded-2xl border-2 border-teal-700 bg-gradient-to-b from-teal-50/70 to-white p-5">
-                <p class="text-xs font-bold text-teal-700">عيادات النخبة التخصصية</p>
-                <p class="mt-1 text-base font-extrabold text-slate-900">رأيك يصنع الفرق ⭐</p>
-                <div class="mt-3 inline-flex rounded-xl bg-white p-2.5 shadow-xs"><canvas id="qr-stand"></canvas></div>
-                <p class="mt-2 text-[11px] text-slate-500">توليد QR محلي آمن 100% — Zero-PII</p>
-              </div>
-              <p class="ltr truncate rounded-xl bg-slate-100 px-3 py-2 font-mono text-[11px] text-slate-600">${standUrl}</p>
-            </section>
+                  <div id="review-sim-out" class="text-xs text-slate-500">اختر التقييم من 1 إلى 5 لمعاينة التوجيه التلقائي</div>
+                </div>
+                <div class="space-y-3">
+                  <h3 class="text-sm font-semibold text-slate-900">صندوق الشكاوى الداخلي للإدارة</h3>
+                  ${state.reviews.filter(r=>r.routedTo==='internal_inbox').map(r => `
+                    <div class="rounded-xl border border-rose-200/80 bg-rose-50/30 p-4 space-y-2.5">
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="num-tabular text-xs font-semibold text-rose-800">${r.rating} من 5 — ${r.patient}</span>
+                        ${statusPill(r.status==='resolved'?'تمت المعالجة':'مفتوحة', r.status==='resolved'?'emerald':'rose')}
+                      </div>
+                      <p class="rounded-lg border border-slate-200 bg-white p-3 text-xs text-slate-700">${r.comment}</p>
+                      ${r.status !== 'resolved' ? `<button type="button" onclick="resolveComplaint('${r.id}')" class="min-h-[38px] rounded-lg bg-teal-700 px-3.5 text-xs font-semibold text-white hover:bg-teal-800">توثيق المعالجة</button>` : ''}
+                    </div>
+                  `).join('')}
+                </div>
+              </section>
+              <section class="rounded-xl border border-slate-200 bg-white p-4 sm:p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)] text-center space-y-4">
+                <h3 class="text-sm font-semibold text-slate-900">بطاقة الاستقبال (NFC / QR)</h3>
+                <div class="mx-auto max-w-xs rounded-xl border border-teal-700/30 bg-white p-5 shadow-[0_1px_3px_rgba(15,23,42,0.06)]">
+                  <p class="text-xs font-semibold text-teal-700">عيادات النخبة التخصصية</p>
+                  <p class="mt-1 text-base font-semibold text-slate-900">رأيك يصنع الفرق</p>
+                  <p class="mt-1 text-xs text-slate-500">امسح الكود لتقييم زيارتك في ثوانٍ</p>
+                  <div class="mt-4 inline-flex rounded-xl border border-slate-200 bg-white p-2.5"><canvas id="qr-stand"></canvas></div>
+                </div>
+              </section>
+            </div>
           </div>`;
-        drawQrCanvas('qr-stand', standUrl, 155);
+        drawQrCanvas('qr-stand', standUrl, 152);
         return;
       }
 
       if (state.view === 'audit') {
         root.innerHTML = `
-          <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-4">
-            <h2 class="text-lg font-bold text-slate-900">🔐 سجل التدقيق المحصّن ضد الحذف والأمان (Phase 7)</h2>
-            <div class="grid grid-cols-1 gap-3 sm:grid-cols-3 text-xs">
-              <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-3.5"><p class="font-bold text-emerald-900">PostgreSQL RLS + FORCE RLS</p><p class="mt-1 text-emerald-800">31 جدولاً معزولاً بالكامل (0 صفوف مكشوفة)</p></div>
-              <div class="rounded-xl border border-teal-200 bg-teal-50 p-3.5"><p class="font-bold text-teal-900">المصادقة الثنائية (2FA / AAL2)</p><p class="mt-1 text-teal-800">مدعومة عبر TOTP مع قفل تلقائي بعد 10 دقائق</p></div>
-              <div class="rounded-xl border border-indigo-200 bg-indigo-50 p-3.5"><p class="font-bold text-indigo-900">الاختبارات الأمنية الآلية</p><p class="mt-1 text-indigo-800">82 / 82 اختبار ناجح (بما فيها اختبارات الاختراق)</p></div>
-            </div>
-            <div class="divide-y divide-slate-100 rounded-xl border border-slate-200">
-              ${state.auditLogs.map(l => `<div class="flex items-center justify-between px-4 py-2.5 text-xs"><span class="font-semibold text-slate-800">${l.action}</span><span class="text-slate-500">${l.role} • <span class="ltr font-mono">${l.time}</span></span></div>`).join('')}
-            </div>
-          </section>`;
+          <div class="space-y-5">
+            <h2 class="text-xl font-semibold tracking-tight text-slate-900">سجل التدقيق والأمان</h2>
+            <section class="rounded-xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] divide-y divide-slate-100">
+              ${state.auditLogs.map(l => `
+                <div class="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+                  <span class="text-sm font-medium text-slate-800">${l.action}</span>
+                  <span class="text-xs text-slate-500">${l.role} • <span class="ltr-field">${l.time}</span></span>
+                </div>
+              `).join('')}
+            </section>
+          </div>`;
       }
     }
 
-    // Actions
-    window.setRole = function(r) { state.role = r; if (r === 'super_admin' && state.view === 'overview') state.view = 'super_admin'; renderAll(); toast('تم التبديل إلى دور: ' + ROLE_LABELS[r]); };
-    window.setView = function(v) { state.view = v; renderAll(); };
-    window.switchPlan = function(code) { state.planCode = code; state.enabledModules = { ...PLANS[code].modules }; logAudit('تغيير الباقة إلى ' + PLANS[code].name); renderAll(); toast('تم تفعيل ' + PLANS[code].name); };
-    window.toggleModule = function(key) { state.enabledModules[key] = !state.enabledModules[key]; logAudit('تبديل حالة الموديول ' + key); renderAll(); };
-    window.openEmrFor = function(pid) { state.emrPatientId = pid; state.view = 'smart_emr'; renderAll(); };
-    window.addPatient = function(e) {
-      e.preventDefault();
-      const name = document.getElementById('np-name').value.trim();
-      const phone = document.getElementById('np-phone').value.trim();
-      const gender = document.getElementById('np-gender').value;
-      state.patients.unshift({ id: 'p' + Date.now(), name, phone, gender, blood: 'O+', allergies: 'لا يوجد' });
-      logAudit('إضافة مريض جديد: ' + name);
-      renderAll(); toast('تمت إضافة ملف المريض ' + name);
-    };
-    window.addAppointment = function(e) {
-      e.preventDefault();
-      state.appointments.push({
-        id: 'a' + Date.now(),
-        patientId: document.getElementById('ap-pat').value,
-        doctorId: document.getElementById('ap-doc').value,
-        time: document.getElementById('ap-time').value,
-        service: document.getElementById('ap-srv').value,
-        status: 'scheduled'
-      });
-      logAudit('حجز موعد جديد وجدولة تذكيرات واتساب');
-      renderAll(); toast('تم حجز الموعد وجدولة تذكيرات واتساب تلقائياً');
-    };
-    window.completeAppt = function(id) {
-      const a = state.appointments.find(x => x.id === id);
-      if (!a) return;
-      a.status = 'completed';
-      if (state.enabledModules.auto_recall) {
-        const pat = state.patients.find(p => p.id === a.patientId);
-        state.recallTasks.unshift({ id: 'rt' + Date.now(), patientId: a.patientId, type: 'اطمئنان بعد الزيارة (+3 أيام)', due: 'بعد 3 أيام', status: 'pending', msg: `أهلاً ${pat?.name}، نتمنى لك تمام العافية بعد زيارتك في عيادات النخبة.` });
-      }
-      logAudit('إتمام موعد وتشغيل محرك الاستدعاء التلقائي');
-      renderAll(); toast('تم إتمام الموعد وإضافة مهمة استدعاء تلقائي');
-    };
-    window.issueTicket = function(e) {
-      e.preventDefault();
-      const code = 'Q-' + String(state.queueSeq++).padStart(3, '0');
-      state.tickets.push({ code, patientId: document.getElementById('qt-pat').value, doctorId: 'd1', status: 'waiting', room: 'عيادة 1', priority: document.getElementById('qt-pri').value });
-      logAudit('إصدار تذكرة طابور ' + code);
-      renderAll(); toast('تم إصدار التذكرة ' + code);
-    };
-    window.callNextTicket = function() {
-      const cur = state.tickets.find(t => t.status === 'in_room');
-      if (cur) cur.status = 'completed';
-      const next = state.tickets.find(t => t.status === 'waiting' && t.priority === 'urgent') || state.tickets.find(t => t.status === 'waiting');
-      if (!next) { toast('لا يوجد مرضى في الانتظار حالياً'); renderAll(); return; }
-      next.status = 'in_room';
-      logAudit('استدعاء التذكرة ' + next.code);
-      renderAll(); toast('تم استدعاء التذكرة ' + next.code + ' على شاشة الانتظار');
-    };
-    window.cycleTooth = function(t) { state.dentalChart[t] = ((state.dentalChart[t] || 0) + 1) % TOOTH_STATES.length; renderAll(); };
-    window.toggleDermaZone = function(z) { state.dermaZones[z] = !state.dermaZones[z]; renderAll(); };
-    window.issueInvoice = function(e) {
-      e.preventDefault();
-      const sub = Number(document.getElementById('inv-amt').value) || 0;
-      const vr = Number(document.getElementById('inv-vat').value) || 0;
-      const vat = Math.round(sub * vr) / 100;
-      const num = 'INV-2026-' + String(state.invoices.length + 1).padStart(4, '0');
-      state.invoices.unshift({ id: 'inv' + Date.now(), number: num, patientId: document.getElementById('inv-pat').value, doctorId: 'd2', desc: document.getElementById('inv-desc').value, subtotal: sub, vatRate: vr, vat, total: sub + vat, paid: sub + vat, status: 'paid', method: 'مدى' });
-      logAudit('إصدار فاتورة ZATCA رقم ' + num);
-      renderAll(); toast('تم إصدار الفاتورة ' + num + ' وتوليد رمز ZATCA QR');
-    };
-    window.refundInvoice = function(id) {
-      const inv = state.invoices.find(i => i.id === id);
-      if (!inv) return;
-      inv.status = 'refunded';
-      state.packages.forEach(p => { if (p.invoiceId === id) p.status = 'cancelled'; });
-      logAudit('إصدار إشعار دائن وإلغاء الباقات المرتبطة للفاتورة ' + inv.number);
-      renderAll(); toast('تم إصدار إشعار دائن وإلغاء الباقات المرتبطة تلقائياً');
-    };
-    window.redeemPkg = function(id) {
-      const p = state.packages.find(x => x.id === id);
-      if (p && p.used < p.total) { p.used += 1; logAudit('خصم جلسة من باقة ' + p.name); renderAll(); toast('تم خصم جلسة بنجاح'); }
-    };
-    window.dispatchRecalls = function() {
-      let c = 0;
-      state.recallTasks.forEach(t => { if (t.status === 'pending') { t.status = 'sandbox_logged'; c++; } });
-      logAudit('إرسال ' + c + ' رسالة استدعاء عبر WhatsApp Sandbox');
-      renderAll(); toast(c ? `تم إرسال ${c} رسالة متابعة بنجاح` : 'لا توجد مهام معلّقة');
-    };
+    // Navigation & Drawer
+    window.openDrawer = function() { document.getElementById('mobile-drawer').classList.remove('hidden'); document.body.style.overflow = 'hidden'; };
+    window.closeDrawer = function() { document.getElementById('mobile-drawer').classList.add('hidden'); document.body.style.overflow = ''; };
+    window.navigate = function(v) { state.view = v; closeDrawer(); renderAll(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+    window.setRole = function(r) { state.role = r; if (r === 'super_admin' && state.view === 'overview') state.view = 'super_admin'; renderAll(); toast('تم التبديل إلى صلاحية: ' + ROLE_LABELS[r]); };
+    window.switchPlan = function(code) { state.planCode = code; state.enabledModules = { ...PLANS[code].modules }; logAudit('تغيير الباقة إلى ' + PLANS[code].name); renderAll(); toast('تم تفعيل الباقة ' + PLANS[code].name); };
+    window.toggleModule = function(key) { state.enabledModules[key] = !state.enabledModules[key]; logAudit('تحديث تفعيل قسم ' + key); renderAll(); };
+    window.openEmrFor = function(pid) { state.emrPatientId = pid; navigate('smart_emr'); };
+    window.addPatient = function(e) { e.preventDefault(); const n = document.getElementById('np-name').value.trim(); const p = document.getElementById('np-phone').value.trim(); const g = document.getElementById('np-gender').value; state.patients.unshift({ id:'p'+Date.now(), name:n, phone:p, gender:g, blood:'O+', allergies:'' }); logAudit('إضافة مريض: ' + n); renderAll(); toast('تمت إضافة المريض ' + n); };
+    window.addAppointment = function(e) { e.preventDefault(); state.appointments.push({ id:'a'+Date.now(), patientId:document.getElementById('ap-pat').value, doctorId:document.getElementById('ap-doc').value, time:document.getElementById('ap-time').value, service:document.getElementById('ap-srv').value, status:'scheduled' }); logAudit('حجز موعد جديد'); renderAll(); toast('تم حجز الموعد بنجاح'); };
+    window.completeAppt = function(id) { const a = state.appointments.find(x=>x.id===id); if (!a) return; a.status='completed'; if (state.enabledModules.auto_recall) { const pat = state.patients.find(p=>p.id===a.patientId); state.recallTasks.unshift({ id:'rt'+Date.now(), patientId:a.patientId, type:'اطمئنان بعد الزيارة (3 أيام)', due:'بعد 3 أيام', status:'pending', msg:`أهلاً ${pat?.name}، نتمنى لك تمام العافية بعد زيارتك في عيادات النخبة.` }); } logAudit('إتمام زيارة مريض'); renderAll(); toast('تم إتمام الزيارة وجدولة رسالة المتابعة'); };
+    window.issueTicket = function(e) { e.preventDefault(); const code = 'Q-' + String(state.queueSeq++).padStart(3,'0'); state.tickets.push({ code, patientId:document.getElementById('qt-pat').value, doctorId:'d1', status:'waiting', room:'عيادة 1', priority:document.getElementById('qt-pri').value }); logAudit('إصدار تذكرة ' + code); renderAll(); toast('تم إصدار التذكرة ' + code); };
+    window.callNextTicket = function() { const cur = state.tickets.find(t=>t.status==='in_room'); if (cur) cur.status='completed'; const next = state.tickets.find(t=>t.status==='waiting'&&t.priority==='urgent') || state.tickets.find(t=>t.status==='waiting'); if (!next) { toast('لا يوجد مرضى في الانتظار حالياً'); renderAll(); return; } next.status='in_room'; logAudit('استدعاء التذكرة ' + next.code); renderAll(); toast('تم استدعاء التذكرة ' + next.code); };
+    window.cycleTooth = function(t) { state.dentalChart[t] = ((state.dentalChart[t]||0)+1)%TOOTH_STATES.length; renderView(); };
+    window.toggleDermaZone = function(z) { state.dermaZones[z] = !state.dermaZones[z]; renderView(); };
+    window.issueInvoice = function(e) { e.preventDefault(); const sub = Number(document.getElementById('inv-amt').value)||0; const vr = Number(document.getElementById('inv-vat').value)||0; const vat = Math.round(sub*vr)/100; const num = 'INV-2026-' + String(state.invoices.length+1).padStart(4,'0'); state.invoices.unshift({ id:'inv'+Date.now(), number:num, patientId:document.getElementById('inv-pat').value, doctorId:'d2', desc:document.getElementById('inv-desc').value, subtotal:sub, vatRate:vr, vat, total:sub+vat, paid:sub+vat, status:'paid', method:'مدى' }); logAudit('إصدار فاتورة ' + num); renderAll(); toast('تم إصدار الفاتورة ' + num); };
+    window.refundInvoice = function(id) { const inv = state.invoices.find(i=>i.id===id); if (!inv) return; inv.status='refunded'; state.packages.forEach(p=>{ if(p.invoiceId===id) p.status='cancelled'; }); logAudit('إصدار إشعار دائن للفاتورة ' + inv.number); renderAll(); toast('تم إصدار الإشعار الدائن وإلغاء الباقة المرتبطة'); };
+    window.redeemPkg = function(id) { const p = state.packages.find(x=>x.id===id); if (p && p.used < p.total) { p.used+=1; logAudit('خصم جلسة من الباقة'); renderAll(); toast('تم خصم جلسة بنجاح'); } };
+    window.dispatchRecalls = function() { let c=0; state.recallTasks.forEach(t=>{ if(t.status==='pending'){ t.status='sent'; c++; } }); logAudit('إرسال تذكيرات الاستدعاء'); renderAll(); toast(c ? `تم إرسال ${c} رسالة متابعة` : 'لا توجد رسائل معلّقة'); };
     window.simulateReview = function(stars) {
       const out = document.getElementById('review-sim-out');
       if (stars >= state.reviewSettings.threshold) {
-        state.reviews.unshift({ id: 'rev'+Date.now(), rating: stars, routedTo: 'google_maps', source: 'محاكاة مباشرة', patient: 'مريض راضٍ', comment: '', status: 'not_required', notes: '' });
-        out.innerHTML = `<div class="rounded-xl bg-emerald-100 p-3 text-emerald-900">🎉 تقييم ${stars} نجوم! يتم توجيه المريض فوراً لزر <strong>خرائط جوجل (Google Maps)</strong></div>`;
+        state.reviews.unshift({ id:'rev'+Date.now(), rating:stars, routedTo:'google_maps', source:'مباشر', patient:'مريض راضٍ', comment:'', status:'not_required' });
+        out.innerHTML = `<div class="rounded-lg border border-emerald-200 bg-emerald-50 p-2.5 text-emerald-800">تقييم إيجابي (${stars} من 5): يُوجَّه المريض مباشرة إلى خرائط جوجل.</div>`;
       } else {
-        state.reviews.unshift({ id: 'rev'+Date.now(), rating: stars, routedTo: 'internal_inbox', source: 'محاكاة مباشرة', patient: 'مريض لديه ملاحظة', comment: 'تقييم منخفض تم احتواؤه داخلياً قبل النشر في جوجل', status: 'open', notes: '' });
-        renderAll();
-        toast('تم توجيه التقييم السلبي مباشرة لصندوق شكاوى المدير المحصّن!');
+        state.reviews.unshift({ id:'rev'+Date.now(), rating:stars, routedTo:'internal_inbox', source:'مباشر', patient:'ملاحظة مريض', comment:'تم تحويل التقييم المنخفض لصندوق شكاوى المدير للمعالجة الفورية.', status:'open' });
+        renderView(); toast('تم تسجيل الملاحظة في صندوق شكاوى الإدارة');
       }
     };
-    window.resolveComplaint = function(id) {
-      const r = state.reviews.find(x => x.id === id);
-      if (r) { r.status = 'resolved'; logAudit('معالجة وإغلاق شكوى مريض'); renderAll(); toast('تم إغلاق الشكوى وتوثيق المعالجة'); }
-    };
+    window.resolveComplaint = function(id) { const r = state.reviews.find(x=>x.id===id); if(r){ r.status='resolved'; logAudit('إغلاق شكوى مريض'); renderView(); toast('تم توثيق معالجة الشكوى'); } };
 
-    // Instant Search
-    const searchInput = document.getElementById('global-search');
-    const searchBox = document.getElementById('search-results');
-    searchInput.addEventListener('input', () => {
-      const q = searchInput.value.trim();
-      if (q.length < 2) { searchBox.classList.add('hidden'); return; }
-      const hits = state.patients.filter(p => p.name.includes(q) || p.phone.includes(q));
-      searchBox.innerHTML = hits.length ? hits.map(p => `<button onclick="openEmrFor('${p.id}');document.getElementById('search-results').classList.add('hidden')" class="flex w-full items-center justify-between rounded-lg px-3 py-2 text-xs hover:bg-teal-50"><strong>${p.name}</strong><span class="ltr font-mono text-slate-500">${p.phone}</span></button>`).join('') : '<p class="p-2 text-center text-xs text-slate-500">لا توجد نتائج مطابقة</p>';
-      searchBox.classList.remove('hidden');
+    // Wire Search (Desktop & Mobile)
+    [['global-search','search-results'], ['mobile-search','mobile-search-results']].forEach(([inpId, boxId]) => {
+      const inp = document.getElementById(inpId), box = document.getElementById(boxId);
+      inp.addEventListener('input', () => {
+        const q = inp.value.trim();
+        if (q.length < 2) { box.classList.add('hidden'); return; }
+        const hits = state.patients.filter(p => p.name.includes(q) || p.phone.includes(q));
+        box.innerHTML = hits.length
+          ? hits.map(p => `<button type="button" onclick="openEmrFor('${p.id}');document.getElementById('${boxId}').classList.add('hidden')" class="flex min-h-[40px] w-full items-center justify-between rounded-lg px-3 py-2 text-xs hover:bg-teal-50"><span class="font-semibold text-slate-900">${p.name}</span><span class="ltr-field text-slate-500">${p.phone}</span></button>`).join('')
+          : '<p class="p-2 text-center text-xs text-slate-500">لا توجد نتائج مطابقة</p>';
+        box.classList.remove('hidden');
+      });
     });
 
-    // Phase 7 Idle Lock
+    // Wire Drawer & Lock
+    document.getElementById('btn-open-drawer').addEventListener('click', openDrawer);
+    document.getElementById('btn-close-drawer').addEventListener('click', closeDrawer);
+    document.getElementById('mobile-drawer').addEventListener('click', (e) => { if (e.target.id === 'mobile-drawer') closeDrawer(); });
+    window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDrawer(); });
+
     const lockModal = document.getElementById('idle-lock-modal');
-    document.getElementById('btn-manual-lock').addEventListener('click', () => {
-      lockModal.classList.remove('hidden');
-      document.getElementById('unlock-password').value = '';
-      document.getElementById('unlock-error').classList.add('hidden');
-    });
+    function engageLock() { lockModal.classList.remove('hidden'); document.getElementById('unlock-password').value=''; document.getElementById('unlock-error').classList.add('hidden'); }
+    document.getElementById('btn-lock-desktop').addEventListener('click', engageLock);
+    document.getElementById('btn-lock-mobile').addEventListener('click', engageLock);
     document.getElementById('unlock-form').addEventListener('submit', (e) => {
       e.preventDefault();
-      if (document.getElementById('unlock-password').value === '123456') {
-        lockModal.classList.add('hidden');
-        toast('تم التحقق وفك قفل الجلسة بنجاح');
-      } else {
-        document.getElementById('unlock-error').classList.remove('hidden');
-      }
+      if (document.getElementById('unlock-password').value === '123456') { lockModal.classList.add('hidden'); toast('تم فك قفل الشاشة'); }
+      else document.getElementById('unlock-error').classList.remove('hidden');
     });
 
-    function renderAll() { renderRoleSwitcher(); renderSidebar(); renderView(); }
+    function renderAll() { renderShell(); renderView(); }
     renderAll();
   </script>
 </body>

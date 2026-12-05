@@ -236,11 +236,11 @@ export function SuperAdminConsole({
               <ShieldCheck className="h-5 w-5" />
             </div>
             <div>
-              <h1 className="text-base font-bold text-slate-900 sm:text-lg">
-                لوحة تحكم مدير المنصة (Super Admin)
+              <h1 className="text-base font-semibold text-slate-900 sm:text-lg">
+                لوحة إدارة المنصة
               </h1>
               <p className="text-xs text-slate-500">
-                إدارة العيادات • محرك الباقات والموديولات المعياري • سجل التدقيق
+                إدارة العيادات والباقات والأقسام المفعّلة وسجل التدقيق
               </p>
             </div>
           </div>
@@ -410,12 +410,11 @@ export function SuperAdminConsole({
         {showCreateForm && (
           <section className="rounded-2xl border border-teal-200 bg-white p-6 shadow-xs">
             <div className="mb-5 border-b border-slate-100 pb-4">
-              <h2 className="text-lg font-bold text-slate-900">
-                إنشاء عيادة جديدة (Tenant Provisioning)
+              <h2 className="text-base font-semibold text-slate-900">
+                إضافة عيادة جديدة
               </h2>
-              <p className="mt-1 text-xs text-slate-600">
-                تُعزل بيانات كل عيادة تلقائياً عبر PostgreSQL RLS وتبدأ بإعدادات
-                الباقة المختارة مع إمكانية التخصيص الفردي فوراً.
+              <p className="mt-1 text-xs text-slate-500">
+                تبدأ العيادة بإعدادات الباقة المختارة مع إمكانية تخصيص الأقسام المفعّلة لاحقاً.
               </p>
             </div>
 
@@ -709,10 +708,10 @@ export function SuperAdminConsole({
 
                         <Link
                           href={`/admin/preview/${selectedClinic.slug}`}
-                          className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white transition hover:bg-slate-800"
+                          className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-slate-800"
                         >
-                          <ExternalLink className="h-3.5 w-3.5" />
-                          معاينة مساحة العيادة (Role Preview)
+                          <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.75} />
+                          معاينة لوحة العيادة
                         </Link>
                       </div>
                     </div>
@@ -721,13 +720,11 @@ export function SuperAdminConsole({
                     <div className="mt-6 border-t border-slate-100 pt-5">
                       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                         <div>
-                          <h3 className="text-sm font-bold text-slate-900">
-                            الباقة الأساسية للعيادة (Preset Package)
+                          <h3 className="text-sm font-semibold text-slate-900">
+                            الباقة الأساسية للعيادة
                           </h3>
                           <p className="text-xs text-slate-500">
-                            تغيير الباقة يُحفظ فوراً في جدول{" "}
-                            <code className="ltr-field">clinics</code> ويوثّق في{" "}
-                            <code className="ltr-field">audit_logs</code>.
+                            ينعكس تغيير الباقة فوراً على الأقسام المتاحة للعيادة ويوثَّق في سجل التدقيق.
                           </p>
                         </div>
                         <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-700">
@@ -800,15 +797,11 @@ export function SuperAdminConsole({
                   <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
                     <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <h3 className="text-base font-bold text-slate-900">
-                          مصفوفة الموديولات الستة (Live Feature Overrides)
+                        <h3 className="text-base font-semibold text-slate-900">
+                          تخصيص الأقسام المفعّلة للعيادة
                         </h3>
-                        <p className="mt-0.5 text-xs text-slate-600">
-                          قاعدة الحسم الحتمية:{" "}
-                          <code className="ltr-field rounded bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-800">
-                            COALESCE(override, plan_default, false)
-                          </code>
-                          . كل تبديل ينعكس فوراً في الواجهة والراوتر والـ API.
+                        <p className="mt-0.5 text-xs text-slate-500">
+                          يمكنك تفعيل أو إيقاف أي قسم بشكل مستقل عن الباقة، وينعكس التعديل فوراً.
                         </p>
                       </div>
                     </div>

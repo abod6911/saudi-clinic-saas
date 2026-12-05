@@ -20,28 +20,26 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
     rawNext.startsWith("/") && !rawNext.startsWith("//") ? rawNext : "/";
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-gradient-to-b from-slate-50 to-teal-50/40 p-6">
+    <main className="flex min-h-screen items-center justify-center bg-[#F8FAFC] p-4 sm:p-6">
       <div className="w-full max-w-md">
-        <div className="mb-8 text-center">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-teal-700 text-white shadow-sm">
-            <Building2 className="h-7 w-7" />
+        <div className="mb-7 text-center">
+          <div className="mx-auto mb-3.5 flex h-12 w-12 items-center justify-center rounded-xl bg-teal-700 text-white shadow-[0_1px_2px_rgba(15,23,42,0.08)]">
+            <Building2 className="h-6 w-6" strokeWidth={1.75} />
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+          <h1 className="text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl">
             منصة عيادتي السحابية
           </h1>
-          <p className="mt-1.5 text-sm text-slate-600">
-            بوابة الدخول الموحّدة لإدارة العيادات الطبية والباقات المعيارية
+          <p className="mt-1 text-sm text-slate-500">
+            تسجيل الدخول إلى لوحة إدارة العيادة
           </p>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-7 shadow-sm">
+        <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)] sm:p-7">
           <LoginForm nextPath={safeNext} />
 
-          <div className="mt-6 flex items-center justify-center gap-2 border-t border-slate-100 pt-5 text-xs text-slate-500">
-            <ShieldCheck className="h-4 w-4 text-teal-700" />
-            <span>
-              جلسات محمية عبر Supabase SSR وعزل صفوف PostgreSQL RLS
-            </span>
+          <div className="mt-6 flex items-center justify-center gap-2 border-t border-slate-100 pt-4 text-xs text-slate-500">
+            <ShieldCheck className="h-4 w-4 text-teal-700" strokeWidth={1.75} />
+            <span>اتصال آمن ومشفّر لبيانات العيادة والمرضى</span>
           </div>
         </div>
       </div>

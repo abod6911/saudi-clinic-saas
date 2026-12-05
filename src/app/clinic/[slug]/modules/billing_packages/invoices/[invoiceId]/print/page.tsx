@@ -190,11 +190,10 @@ export default async function PrintInvoicePage({
             </div>
           </div>
 
-          {/* Local ZATCA Phase 1 TLV QR Code */}
-          <div className="flex flex-col items-center rounded-2xl border border-slate-200 bg-slate-50 p-3">
+          <div className="flex flex-col items-center rounded-xl border border-slate-200 bg-slate-50 p-3">
             <LocalQrCanvas value={invoice.zatca_qr_base64} size={136} />
-            <span className="mt-1.5 text-[10px] font-bold text-slate-600">
-              ZATCA Phase 1 TLV QR
+            <span className="mt-1.5 text-[10px] font-semibold text-slate-600">
+              رمز الفاتورة الإلكترونية (ZATCA)
             </span>
           </div>
         </header>
@@ -360,8 +359,7 @@ export default async function PrintInvoicePage({
         )}
 
         <footer className="mt-10 border-t border-slate-200 pt-4 text-center text-[11px] text-slate-500">
-          فاتورة صادرة إلكترونياً ومتوافقة مع متطلبات المرحلة الأولى لهيئة الزكاة
-          والضريبة والجمارك (ZATCA Phase 1)
+          فاتورة ضريبية صادرة إلكترونياً ومتوافقة مع متطلبات هيئة الزكاة والضريبة والجمارك
         </footer>
       </article>
     </main>

@@ -46,7 +46,7 @@ export default async function PublicReviewPage({
   }
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-b from-teal-50/60 via-slate-50 to-white px-4 py-10">
+    <main className="flex min-h-screen flex-col items-center justify-center bg-[#F8FAFC] px-4 py-10">
       {context ? (
         <PublicReviewCard token={token} context={context} />
       ) : (

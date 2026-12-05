@@ -43,8 +43,8 @@ export function ModuleApiProbeButton({
     <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2 text-xs font-semibold text-slate-700">
-          <Terminal className="h-4 w-4 text-teal-700" />
-          <span>التحقق الحي من بوابة الطبقة الثالثة (Layer 3 API Guard)</span>
+          <Terminal className="h-4 w-4 text-teal-700" strokeWidth={1.75} />
+          <span>فحص حالة الصلاحية والتفعيل</span>
         </div>
         <button
           type="button"

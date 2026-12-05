@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Sans_Arabic } from "next/font/google";
 import type { ReactNode } from "react";
 import "./globals.css";
@@ -11,9 +11,16 @@ const ibmPlexSansArabic = IBM_Plex_Sans_Arabic({
 });
 
 export const metadata: Metadata = {
-  title: "منصة عيادتي السحابية | إدارة العيادات الطبية السعودية",
+  title: "عيادتي السحابية | نظام إدارة العيادات الطبية",
   description:
-    "منصة SaaS متعددة المستأجرين ومعيارية لإدارة العيادات الطبية في المملكة العربية السعودية بأعلى معايير الأمان وعزل البيانات.",
+    "منصة متكاملة لإدارة العيادات والمجمعات الطبية في المملكة العربية السعودية: المواعيد، الطابور الذكي، الملف الطبي، الفوترة الضريبية، واستدعاء المرضى.",
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#0f766e",
 };
 
 export default function RootLayout({
@@ -23,7 +30,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="ar" dir="rtl" className={ibmPlexSansArabic.variable}>
-      <body className="min-h-screen bg-slate-50 font-[family-name:var(--font-arabic)] text-slate-900 antialiased">
+      <body className="min-h-screen bg-[#F8FAFC] font-[family-name:var(--font-arabic)] text-slate-900 antialiased">
         {children}
       </body>
     </html>

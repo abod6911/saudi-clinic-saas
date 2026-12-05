@@ -256,17 +256,15 @@ export function SmartReviewsModuleClient({
             </div>
           </div>
 
-          <span
-            className={`rounded-full px-3 py-1 text-xs font-semibold ring-1 ${
-              isWhatsAppCloudMode
-                ? "bg-emerald-50 text-emerald-700 ring-emerald-200"
-                : "bg-indigo-50 text-indigo-700 ring-indigo-200"
-            }`}
-          >
-            {isWhatsAppCloudMode
-              ? "واتساب مباشر متصل"
-              : "وضع Sandbox التجريبي"}
-          </span>
+              <span
+                className={`rounded-full border px-3 py-1 text-xs font-medium ${
+                  isWhatsAppCloudMode
+                    ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                    : "border-slate-200 bg-slate-50 text-slate-600"
+                }`}
+              >
+                {isWhatsAppCloudMode ? "واتساب مباشر متصل" : "وضع التجربة الداخلي"}
+              </span>
         </div>
 
         <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -715,19 +713,22 @@ export function SmartReviewsModuleClient({
               </div>
             ) : (
               <div className="mt-4 space-y-4">
-                <div className="mx-auto max-w-sm rounded-2xl border-2 border-teal-700 bg-gradient-to-b from-teal-50/70 to-white p-6 text-center">
-                  <p className="text-xs font-bold text-teal-700">{clinicName}</p>
-                  <h4 className="mt-1 text-lg font-extrabold text-slate-900">
-                    رأيك يصنع الفرق ⭐
-                  </h4>
-                  <p className="mt-1 text-xs text-slate-600">
-                    امسح الكود بكاميرا الجوال أو قرّب جوالك من بطاقة NFC لتقييم زيارتك في 15 ثانية
+                <div className="mx-auto max-w-sm rounded-xl border border-teal-700/30 bg-white p-6 text-center shadow-[0_1px_3px_rgba(15,23,42,0.06)]">
+                  <p className="text-xs font-semibold text-teal-700">{clinicName}</p>
+                  <div className="mt-2 flex items-center justify-center gap-1.5">
+                    <Star className="h-4 w-4 fill-amber-400 text-amber-500" strokeWidth={1.75} />
+                    <h4 className="text-lg font-semibold text-slate-900">
+                      رأيك يصنع الفرق
+                    </h4>
+                  </div>
+                  <p className="mt-1 text-xs text-slate-500">
+                    امسح الكود بكاميرا الجوال أو قرّب جوالك من بطاقة NFC لتقييم زيارتك في ثوانٍ
                   </p>
-                  <div className="mt-4 inline-flex rounded-2xl border border-slate-200 bg-white p-3 shadow-xs">
+                  <div className="mt-4 inline-flex rounded-xl border border-slate-200 bg-white p-3">
                     <LocalQrCanvas value={standUrl} size={184} />
                   </div>
-                  <p className="mt-3 text-[11px] font-semibold text-slate-500">
-                    توليد محلي آمن 100% — Zero-PII
+                  <p className="mt-3 text-[11px] font-medium text-slate-400">
+                    بطاقة تقييم الاستقبال المباشر
                   </p>
                 </div>
 

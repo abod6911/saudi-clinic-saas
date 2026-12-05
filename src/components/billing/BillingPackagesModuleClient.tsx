@@ -540,12 +540,11 @@ export function BillingPackagesModuleClient({
               <Receipt className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="text-lg font-bold text-slate-900">
-                الفوترة الضريبية والباقات (ZATCA Phase 1)
+              <h2 className="text-lg font-semibold text-slate-900">
+                الفوترة الضريبية والباقات
               </h2>
               <p className="text-xs text-slate-500">
-                فواتير ضريبية غير قابلة للحذف • رمز QR متوافق مع ZATCA • دفعات
-                جزئية • باقات جلسات • إقفال صندوق • عمولات أطباء
+                فواتير ضريبية معتمدة مع رمز QR • باقات الجلسات • إقفال الصندوق • عمولات الأطباء
               </p>
             </div>
           </div>
@@ -563,7 +562,7 @@ export function BillingPackagesModuleClient({
           </button>
         </div>
 
-        <div className="mt-5 flex flex-wrap gap-1.5 border-t border-slate-100 pt-4">
+        <div className="no-scrollbar mt-5 flex flex-nowrap gap-1.5 overflow-x-auto border-t border-slate-100 pt-4">
           <button
             type="button"
             onClick={() => setActiveTab("invoices")}
@@ -641,8 +640,8 @@ export function BillingPackagesModuleClient({
           {/* 3-Click Invoice Builder */}
           {showBuilder && (
             <section className="rounded-2xl border border-teal-200 bg-white p-6 shadow-xs">
-              <h3 className="text-base font-bold text-slate-900">
-                إنشاء فاتورة ضريبية مبسطة (ZATCA Phase 1)
+              <h3 className="text-base font-semibold text-slate-900">
+                إنشاء فاتورة ضريبية مبسطة
               </h3>
 
               <form onSubmit={handleIssueInvoice} className="mt-4 space-y-4">

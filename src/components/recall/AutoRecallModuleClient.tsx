@@ -292,23 +292,23 @@ export function AutoRecallModuleClient({
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-xl font-bold text-slate-900">
-                  استدعاء المرضى التلقائي (Auto Recall)
+                <h2 className="text-lg font-semibold text-slate-900 sm:text-xl">
+                  استدعاء المرضى التلقائي
                 </h2>
                 <span
-                  className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ${
+                  className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${
                     isWhatsAppCloudMode
-                      ? "bg-emerald-50 text-emerald-700 ring-emerald-200"
-                      : "bg-indigo-50 text-indigo-700 ring-indigo-200"
+                      ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                      : "border-slate-200 bg-slate-50 text-slate-600"
                   }`}
                 >
                   {isWhatsAppCloudMode
-                    ? "WhatsApp Cloud API متصل"
-                    : "وضع Sandbox التجريبي"}
+                    ? "واتساب للأعمال متصل"
+                    : "وضع التجربة الداخلي"}
                 </span>
               </div>
-              <p className="mt-1 text-sm text-slate-600">
-                جدولة وإرسال رسائل المتابعة الدورية (اطمئنان بعد 3 أيام، رتوش الليزر 14 يوماً، التنظيف 3 أشهر، المتابعة 6 أشهر) تلقائياً لمرضى {clinicName}.
+              <p className="mt-1 text-xs text-slate-500 sm:text-sm">
+                جدولة وإرسال رسائل المتابعة الدورية تلقائياً لمرضى {clinicName}.
               </p>
             </div>
           </div>
@@ -328,9 +328,9 @@ export function AutoRecallModuleClient({
               type="button"
               disabled={isDispatching || isPending}
               onClick={() => void handleDispatch(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50"
             >
-              <Sparkles className="h-4 w-4 text-indigo-600" />
+              <Sparkles className="h-4 w-4 text-teal-700" strokeWidth={1.75} />
               تجربة إرسال المهام القادمة
             </button>
           </div>

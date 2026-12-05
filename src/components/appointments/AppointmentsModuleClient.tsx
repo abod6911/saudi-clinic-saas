@@ -1088,13 +1088,12 @@ export function AppointmentsModuleClient({
                   }`}
                 >
                   {isWhatsAppCloudMode
-                    ? "Meta WhatsApp Cloud API نشط"
-                    : "وضع التجربة الآمن (Sandbox Mode)"}
+                    ? "واتساب للأعمال متصل"
+                    : "وضع التجربة الداخلي"}
                 </span>
               </div>
               <p className="mt-1 text-xs text-slate-500">
-                يُنشئ النظام تلقائياً تذكيرات قبل 24 ساعة وساعتين لكل موعد مع
-                رابط تأكيد وإلغاء مشفّر بـ UUID.
+                جدولة تلقائية لتذكيرات قبل 24 ساعة وساعتين لكل موعد مع رابط تأكيد وإلغاء آمن.
               </p>
             </div>
 
