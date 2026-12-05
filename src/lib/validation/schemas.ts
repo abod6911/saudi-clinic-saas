@@ -531,3 +531,222 @@ export type CreateEmrPrescriptionInput = z.infer<
 export type SendPrescriptionWhatsappInput = z.infer<
   typeof sendPrescriptionWhatsappSchema
 >;
+
+export const serviceCategorySchema = z.enum([
+  "consultation",
+  "procedure",
+  "package",
+  "lab",
+]);
+
+export const paymentMethodSchema = z.enum([
+  "cash",
+  "mada",
+  "card",
+  "tabby",
+  "tamara",
+  "bank_transfer",
+]);
+
+export const saudiVatRateSchema = z.union([z.literal(0), z.literal(15)]);
+
+export const upsertBillingSettingsSchema = z.object({
+  clinicId: z.string().uuid("معرّف العيادة غير صالح"),
+  legalNameAr: z
+    .string()
+    .trim()
+    .min(2, "الاسم النظامي للعيادة مطلوب")
+    .max(160),
+  legalNameEn: z
+    .string()
+    .trim()
+    .max(160)
+    .optional()
+    .nullable()
+    .transform((v) => (v && v.length > 0 ? v : null)),
+  vatNumber: z
+    .string()
+    .trim()
+    .optional()
+    .nullable()
+    .transform((v) => (v && v.length > 0 ? v : null))
+    .refine(
+      (v) => v === null || /^[0-9]{15}$/.test(v),
+      "الرقم الضريبي يجب أن يتكون من 15 رقماً بالضبط"
+    ),
+  commercialRegistration: z
+    .string()
+    .trim()
+    .max(60)
+    .optional()
+    .nullable()
+    .transform((v) => (v && v.length > 0 ? v : null)),
+  addressAr: z
+    .string()
+    .trim()
+    .max(240)
+    .optional()
+    .nullable()
+    .transform((v) => (v && v.length > 0 ? v : null)),
+  defaultVatRate: saudiVatRateSchema.default(15),
+  invoicePrefix: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z0-9]{2,10}$/, "بادئة الفاتورة تقبل 2-10 أحرف إنجليزية كبيرة أو أرقام فقط")
+    .default("INV"),
+});
+
+export const createServiceCatalogSchema = z
+  .object({
+    clinicId: z.string().uuid("معرّف العيادة غير صالح"),
+    nameAr: z.string().trim().min(2, "اسم الخدمة مطلوب").max(140),
+    nameEn: z
+      .string()
+      .trim()
+      .max(140)
+      .optional()
+      .nullable()
+      .transform((v) => (v && v.length > 0 ? v : null)),
+    category: serviceCategorySchema,
+    unitPriceSar: z.coerce
+      .number()
+      .min(0, "السعر يجب أن يكون 0 أو أكبر")
+      .max(500_000, "السعر يتجاوز الحد المسموح"),
+    vatRate: saudiVatRateSchema.default(15),
+    packageSessionsCount: z.coerce
+      .number()
+      .int()
+      .positive()
+      .max(100)
+      .optional()
+      .nullable(),
+    packageValidityDays: z.coerce
+      .number()
+      .int()
+      .positive()
+      .max(1095)
+      .optional()
+      .nullable(),
+  })
+  .refine(
+    (data) =>
+      data.category !== "package" ||
+      (typeof data.packageSessionsCount === "number" &&
+        data.packageSessionsCount > 0),
+    {
+      message: "يجب تحديد عدد الجلسات عند إضافة باقة علاجية",
+      path: ["packageSessionsCount"],
+    }
+  );
+
+export const toggleServiceActiveSchema = z.object({
+  clinicId: z.string().uuid(),
+  serviceId: z.string().uuid(),
+  isActive: z.boolean(),
+});
+
+export const invoiceLineItemInputSchema = z.object({
+  serviceId: z
+    .string()
+    .trim()
+    .optional()
+    .nullable()
+    .transform((v) => (v && v.length > 0 ? v : null)),
+  descriptionAr: z.string().trim().min(2, "وصف البند مطلوب").max(180),
+  quantity: z.coerce.number().int().min(1).max(100),
+  unitPriceHalala: z.coerce.number().int().min(0).max(50_000_000),
+});
+
+export const issueClinicInvoiceSchema = z.object({
+  clinicId: z.string().uuid("معرّف العيادة غير صالح"),
+  patientId: z.string().uuid("يرجى اختيار المريض"),
+  doctorId: z
+    .string()
+    .trim()
+    .optional()
+    .nullable()
+    .transform((v) => (v && v.length > 0 ? v : null)),
+  appointmentId: z
+    .string()
+    .trim()
+    .optional()
+    .nullable()
+    .transform((v) => (v && v.length > 0 ? v : null)),
+  vatRate: saudiVatRateSchema,
+  discountHalala: z.coerce.number().int().min(0).default(0),
+  items: z
+    .array(invoiceLineItemInputSchema)
+    .min(1, "يرجى إضافة بند واحد على الأقل")
+    .max(30),
+  notes: z.string().trim().max(500).optional().nullable(),
+  initialPaymentHalala: z.coerce.number().int().min(0).default(0),
+  initialPaymentMethod: paymentMethodSchema.optional().nullable(),
+  initialPaymentRef: z.string().trim().max(80).optional().nullable(),
+});
+
+export const recordInvoicePaymentSchema = z.object({
+  clinicId: z.string().uuid("معرّف العيادة غير صالح"),
+  invoiceId: z.string().uuid("معرّف الفاتورة غير صالح"),
+  amountHalala: z.coerce
+    .number()
+    .int()
+    .positive("مبلغ الدفعة يجب أن يكون أكبر من صفر"),
+  paymentMethod: paymentMethodSchema,
+  referenceNo: z.string().trim().max(80).optional().nullable(),
+});
+
+export const issueCreditNoteSchema = z.object({
+  clinicId: z.string().uuid("معرّف العيادة غير صالح"),
+  originalInvoiceId: z.string().uuid("معرّف الفاتورة الأصلية غير صالح"),
+  reason: z.string().trim().min(3, "يرجى توضيح سبب الإشعار الدائن").max(300),
+});
+
+export const redeemPackageSessionSchema = z.object({
+  clinicId: z.string().uuid("معرّف العيادة غير صالح"),
+  patientPackageId: z.string().uuid("معرّف الباقة غير صالح"),
+  doctorId: z
+    .string()
+    .trim()
+    .optional()
+    .nullable()
+    .transform((v) => (v && v.length > 0 ? v : null)),
+  notes: z.string().trim().max(240).optional().nullable(),
+});
+
+export const submitDailyCloseoutSchema = z.object({
+  clinicId: z.string().uuid("معرّف العيادة غير صالح"),
+  closeoutDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "التاريخ غير صالح"),
+  countedCashHalala: z.coerce.number().int().min(0),
+  countedMadaHalala: z.coerce.number().int().min(0),
+  notes: z.string().trim().max(400).optional().nullable(),
+});
+
+export const settleDoctorCommissionsSchema = z.object({
+  clinicId: z.string().uuid("معرّف العيادة غير صالح"),
+  doctorId: z.string().uuid("معرّف الطبيب غير صالح"),
+});
+
+export type UpsertBillingSettingsInput = z.infer<
+  typeof upsertBillingSettingsSchema
+>;
+export type CreateServiceCatalogInput = z.infer<
+  typeof createServiceCatalogSchema
+>;
+export type ToggleServiceActiveInput = z.infer<
+  typeof toggleServiceActiveSchema
+>;
+export type IssueClinicInvoiceInput = z.infer<typeof issueClinicInvoiceSchema>;
+export type RecordInvoicePaymentInput = z.infer<
+  typeof recordInvoicePaymentSchema
+>;
+export type IssueCreditNoteInput = z.infer<typeof issueCreditNoteSchema>;
+export type RedeemPackageSessionInput = z.infer<
+  typeof redeemPackageSessionSchema
+>;
+export type SubmitDailyCloseoutInput = z.infer<
+  typeof submitDailyCloseoutSchema
+>;
+export type SettleDoctorCommissionsInput = z.infer<
+  typeof settleDoctorCommissionsSchema
+>;

@@ -129,7 +129,7 @@ Unknown or invalid module keys always evaluate to `false` (fail-closed).
 | **Phase 2** | Patient Registry, Doctors Directory, Instant Command Search, and Module 1 (`appointments_whatsapp`: 3-Click Smart Booking, Overlap Protection, Waitlist Auto-Fill, WhatsApp Sandbox/Cloud Reminders, Zero-PII `/confirm/[token]`) | **Completed** |
 | **Phase 3** | Module 2 (`live_queue`: Rotatable Zero-PII Waiting Room TV Screen, Patient Mobile QR Live Tracker, Atomic Sequential Ticketing, 1-Click Doctor Call-Next, Local QR Generation, Zero-PII Realtime Broadcast) | **Completed** |
 | **Phase 4** | Module 3 (`smart_emr`: AES-256-GCM Encrypted Clinical Records, Interactive Dental FDI & Dermatology/Laser Charts, Private `clinic-emr-media` Storage with 2-Minute Signed URLs, Immutable Signed Encounters + Addendums, A4 Print/PDF Prescriptions, 4-Layer Receptionist Lockout) | **Completed** |
-| **Phase 5** | `billing_packages`: Treatment bundles/sessions ledger, Saudi VAT calculation, and ZATCA Phase 2 e-invoicing integration | Planned |
+| **Phase 5** | Module 4 (`billing_packages`: Halala-Exact Saudi ZATCA Phase 1 TLV QR Invoicing, Immutable Tax Invoices & Credit-Note Refunds, Multi-Session Packages, Partial Payments, Daily Cash Closeout, Doctor Commission Ledger) | **Completed** |
 | **Phase 6** | `auto_recall` & `smart_reviews`: Automated recall campaigns, post-visit satisfaction routing, and Google Maps review growth workflows | Planned |
 | **Phase 7** | Production Hardening: NPHIES readiness, SOC/PDPL compliance tooling, automated backups, observability, and performance audits | Planned |
 
@@ -176,3 +176,13 @@ Unknown or invalid module keys always evaluate to `false` (fail-closed).
 - **Immutable Signed Encounters:** PostgreSQL trigger `trg_emr_encounters_lock_signed` and server-side checks block any `UPDATE` after `status = 'signed'` and forbid `DELETE` for all non-service roles. Clinical amendments must be created as linked addendums (`parent_encounter_id`).
 - **Private Media Vault (`clinic-emr-media`) & 2-Minute Signed URLs:** Private bucket (`public = false`, `10 MB` cap, allowlisted MIME types: JPEG/PNG/WEBP/PDF) with path-prefix UUID validation (`try_extract_uuid_segment(name, 1)`). Viewing generates ephemeral `120`-second signed URLs with `Cache-Control: no-store, private` and writes an immutable `emr.media_viewed` audit log entry.
 - **SFDA Non-SaMD Practice Management Boundary:** The platform strictly provides structured manual clinical documentation, specialty visual charts (FDI 32-tooth & 12-zone dermatology/laser), and doctor-authored prescriptions. It contains **zero** AI diagnosis, symptom checking, or automated drug/dosage recommendations.
+
+---
+
+## 9. Phase 5 Architecture Details (Module 4: `billing_packages` & ZATCA Phase 1)
+
+### Financial Ledger & Immutability (`0006_billing_packages.sql`)
+- **Integer Halala Accounting:** All monetary columns (`unit_price_halala`, `subtotal_halala`, `discount_halala`, `vat_halala`, `total_halala`, `paid_halala`, `amount_halala`, `basis_halala`, `commission_halala`, closeout totals/variances) are stored as exact integer halalas (`1 SAR = 100 halalas`) to guarantee zero floating-point drift across both `0%` (Saudi citizen medical exemption) and `15%` VAT invoices.
+- **Strict Append-Only Ledgers:** `REVOKE DELETE FROM authenticated` + `BEFORE UPDATE OR DELETE` immutability triggers forbid deleting invoices, items, payments, redemptions, closeouts, or commission entries. Issued invoices only permit `paid_halala` and `status` transitions via atomic RPCs (`issue_clinic_invoice`, `record_invoice_payment`, `issue_credit_note`, `redeem_package_session`); refunds always create a linked `credit_note` and an automatic negative commission `reversal` entry.
+- **Saudi ZATCA Phase 1 TLV QR (`src/lib/billing/zatca.ts`):** Encodes Tags 1–5 (Seller Name, 15-digit VAT Number, ISO Timestamp, Total with VAT, VAT Total) using strict UTF-8 byte lengths (`TextEncoder` / `Uint8Array`) so Arabic clinic names conform exactly to ZATCA Phase 1 TLV decoding, rendered locally via `LocalQrCanvas`.
+- **Financial RBAC Isolation:** `doctor` is strictly denied (`403`) across UI, Route Guard, Print Invoice Route, Server Actions, and PostgreSQL RLS. Only `clinic_owner` (and `super_admin`) may manage billing settings, `service_catalog`, discounts, `credit_note` refunds, and `doctor_commission_entries` settlement.

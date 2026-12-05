@@ -442,3 +442,180 @@ export interface EmrAttachmentRow {
   uploaded_by: string | null;
   created_at: string;
 }
+
+export type ServiceCategory = "consultation" | "procedure" | "package" | "lab";
+
+export type InvoiceType = "tax_invoice" | "credit_note";
+
+export type InvoiceStatus = "issued" | "partially_paid" | "paid" | "refunded";
+
+export type PaymentMethod =
+  | "cash"
+  | "mada"
+  | "card"
+  | "tabby"
+  | "tamara"
+  | "bank_transfer";
+
+export type PatientPackageStatus =
+  | "active"
+  | "completed"
+  | "expired"
+  | "cancelled";
+
+export type CommissionEntryType = "earning" | "reversal";
+
+export type CommissionStatus = "accrued" | "settled";
+
+export interface ClinicBillingSettingsRow {
+  clinic_id: string;
+  legal_name_ar: string;
+  legal_name_en: string | null;
+  vat_number: string | null;
+  commercial_registration: string | null;
+  address_ar: string | null;
+  default_vat_rate: number;
+  invoice_prefix: string;
+  updated_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ServiceCatalogRow {
+  id: string;
+  clinic_id: string;
+  name_ar: string;
+  name_en: string | null;
+  category: ServiceCategory;
+  unit_price_halala: number;
+  vat_rate: number;
+  package_sessions_count: number | null;
+  package_validity_days: number | null;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface InvoiceRow {
+  id: string;
+  clinic_id: string;
+  invoice_number: string;
+  invoice_type: InvoiceType;
+  original_invoice_id: string | null;
+  patient_id: string;
+  doctor_id: string | null;
+  appointment_id: string | null;
+  status: InvoiceStatus;
+  subtotal_halala: number;
+  discount_halala: number;
+  vat_halala: number;
+  total_halala: number;
+  paid_halala: number;
+  vat_rate: number;
+  zatca_qr_base64: string;
+  notes: string | null;
+  issued_at: string;
+  created_by: string | null;
+  created_at: string;
+}
+
+export interface InvoiceWithRelations extends InvoiceRow {
+  patient: Pick<PatientRow, "id" | "full_name" | "phone" | "phone_last4">;
+  doctor: Pick<DoctorRow, "id" | "full_name" | "specialty"> | null;
+}
+
+export interface InvoiceItemRow {
+  id: string;
+  clinic_id: string;
+  invoice_id: string;
+  service_id: string | null;
+  description_ar: string;
+  quantity: number;
+  unit_price_halala: number;
+  vat_rate: number;
+  line_subtotal_halala: number;
+  line_vat_halala: number;
+  line_total_halala: number;
+  created_at: string;
+}
+
+export interface InvoicePaymentRow {
+  id: string;
+  clinic_id: string;
+  invoice_id: string;
+  amount_halala: number;
+  payment_method: PaymentMethod;
+  reference_no: string | null;
+  paid_at: string;
+  recorded_by: string | null;
+  created_at: string;
+}
+
+export interface PatientPackageRow {
+  id: string;
+  clinic_id: string;
+  patient_id: string;
+  service_id: string | null;
+  invoice_id: string | null;
+  package_name_ar: string;
+  total_sessions: number;
+  used_sessions: number;
+  status: PatientPackageStatus;
+  expires_at: string | null;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PatientPackageWithRelations extends PatientPackageRow {
+  patient: Pick<PatientRow, "id" | "full_name" | "phone" | "phone_last4">;
+}
+
+export interface PackageRedemptionRow {
+  id: string;
+  clinic_id: string;
+  patient_package_id: string;
+  doctor_id: string | null;
+  appointment_id: string | null;
+  notes: string | null;
+  redeemed_by: string | null;
+  redeemed_at: string;
+}
+
+export interface DoctorCommissionEntryRow {
+  id: string;
+  clinic_id: string;
+  doctor_id: string;
+  invoice_id: string;
+  entry_type: CommissionEntryType;
+  basis_halala: number;
+  commission_rate: number;
+  commission_halala: number;
+  status: CommissionStatus;
+  settled_at: string | null;
+  settled_by: string | null;
+  created_at: string;
+}
+
+export interface DoctorCommissionWithRelations extends DoctorCommissionEntryRow {
+  doctor: Pick<DoctorRow, "id" | "full_name" | "specialty">;
+  invoice: Pick<InvoiceRow, "id" | "invoice_number" | "invoice_type">;
+}
+
+export interface DailyCashCloseoutRow {
+  id: string;
+  clinic_id: string;
+  closeout_date: string;
+  expected_cash_halala: number;
+  expected_mada_halala: number;
+  expected_card_halala: number;
+  expected_bnpl_halala: number;
+  expected_transfer_halala: number;
+  counted_cash_halala: number;
+  counted_mada_halala: number;
+  variance_cash_halala: number;
+  variance_mada_halala: number;
+  notes: string | null;
+  closed_by: string | null;
+  closed_at: string;
+}

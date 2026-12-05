@@ -8,6 +8,7 @@ import {
   Sliders,
 } from "lucide-react";
 import { AppointmentsModuleClient } from "@/components/appointments/AppointmentsModuleClient";
+import { BillingPackagesModuleClient } from "@/components/billing/BillingPackagesModuleClient";
 import { ClinicWorkspaceShell } from "@/components/clinic/ClinicWorkspaceShell";
 import { ModuleApiProbeButton } from "@/components/clinic/ModuleApiProbeButton";
 import { SetupRequiredBanner } from "@/components/common/SetupRequiredBanner";
@@ -21,16 +22,27 @@ import {
 import { loadClinicWorkspaceContext } from "@/lib/clinic/loader";
 import { loadPatientEmrBundle } from "@/lib/emr/loader";
 import { evaluateModuleAccess } from "@/lib/modules/guards";
-import { ROLE_LABELS_AR } from "@/lib/security/rbac";
+import {
+  canManageBillingFinancials,
+  ROLE_LABELS_AR,
+} from "@/lib/security/rbac";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isWhatsAppCloudConfigured } from "@/lib/whatsapp/provider";
 import type {
   AppointmentWithRelations,
+  ClinicBillingSettingsRow,
   ClinicQueueBoardRow,
+  DailyCashCloseoutRow,
+  DoctorCommissionWithRelations,
   DoctorRow,
+  InvoicePaymentRow,
+  InvoiceWithRelations,
+  PackageRedemptionRow,
+  PatientPackageWithRelations,
   PatientRow,
   QueueTicketWithRelations,
+  ServiceCatalogRow,
   WaitlistWithRelations,
   WhatsappReminderRow,
 } from "@/types/database";
@@ -561,7 +573,191 @@ export default async function ClinicModulePage({
     );
   }
 
-  // Remaining Modules (Phase 5–6 guarded shells kept intact)
+  // Phase 5 Full Module 4: billing_packages (Strictly denies doctor with 403 at Layer 2 + Layer 3 + DB RLS)
+  if (mod.key === "billing_packages") {
+    const todayDate = getSaudiDateString();
+    const { dayStartIso, dayEndIso } = getSaudiDayRange(todayDate);
+    const isFinancialOwner = canManageBillingFinancials(effectiveViewRole);
+    const supabase = await createSupabaseServerClient();
+
+    const [
+      settingsRes,
+      servicesRes,
+      doctorsRes,
+      patientsRes,
+      invoicesRes,
+      todayPaymentsRes,
+      packagesRes,
+      redemptionsRes,
+      commissionsRes,
+      closeoutsRes,
+    ] = await Promise.all([
+      supabase
+        .from("clinic_billing_settings")
+        .select("*")
+        .eq("clinic_id", clinic.id)
+        .maybeSingle(),
+      supabase
+        .from("service_catalog")
+        .select("*")
+        .eq("clinic_id", clinic.id)
+        .order("created_at", { ascending: false }),
+      supabase
+        .from("doctors")
+        .select("*")
+        .eq("clinic_id", clinic.id)
+        .order("full_name", { ascending: true }),
+      supabase
+        .from("patients")
+        .select("*")
+        .eq("clinic_id", clinic.id)
+        .order("updated_at", { ascending: false })
+        .limit(25),
+      supabase
+        .from("invoices")
+        .select(
+          "*, patient:patients(id, full_name, phone, phone_last4), doctor:doctors(id, full_name, specialty)"
+        )
+        .eq("clinic_id", clinic.id)
+        .order("issued_at", { ascending: false })
+        .limit(40),
+      supabase
+        .from("invoice_payments")
+        .select("*")
+        .eq("clinic_id", clinic.id)
+        .gte("paid_at", dayStartIso)
+        .lte("paid_at", dayEndIso),
+      supabase
+        .from("patient_packages")
+        .select("*, patient:patients(id, full_name, phone, phone_last4)")
+        .eq("clinic_id", clinic.id)
+        .order("created_at", { ascending: false })
+        .limit(40),
+      supabase
+        .from("package_session_redemptions")
+        .select("*")
+        .eq("clinic_id", clinic.id)
+        .order("redeemed_at", { ascending: false })
+        .limit(60),
+      isFinancialOwner
+        ? supabase
+            .from("doctor_commission_entries")
+            .select(
+              "*, doctor:doctors(id, full_name, specialty), invoice:invoices(id, invoice_number, invoice_type)"
+            )
+            .eq("clinic_id", clinic.id)
+            .order("created_at", { ascending: false })
+            .limit(60)
+        : Promise.resolve({ data: [] as unknown[] }),
+      supabase
+        .from("daily_cash_closeouts")
+        .select("*")
+        .eq("clinic_id", clinic.id)
+        .order("closeout_date", { ascending: false })
+        .limit(15),
+    ]);
+
+    const normalizedInvoices: InvoiceWithRelations[] = (
+      (invoicesRes.data ?? []) as Array<
+        Record<string, unknown> & {
+          patient:
+            | InvoiceWithRelations["patient"]
+            | InvoiceWithRelations["patient"][]
+            | null;
+          doctor:
+            | InvoiceWithRelations["doctor"]
+            | InvoiceWithRelations["doctor"][]
+            | null;
+        }
+      >
+    )
+      .map((row) => {
+        const pat = Array.isArray(row.patient) ? row.patient[0] : row.patient;
+        const doc = Array.isArray(row.doctor) ? row.doctor[0] : row.doctor;
+        if (!pat) return null;
+        return {
+          ...(row as unknown as InvoiceWithRelations),
+          patient: pat,
+          doctor: doc ?? null,
+        };
+      })
+      .filter((item): item is InvoiceWithRelations => item !== null);
+
+    const normalizedPackages: PatientPackageWithRelations[] = (
+      (packagesRes.data ?? []) as Array<
+        Record<string, unknown> & {
+          patient:
+            | PatientPackageWithRelations["patient"]
+            | PatientPackageWithRelations["patient"][]
+            | null;
+        }
+      >
+    )
+      .map((row) => {
+        const pat = Array.isArray(row.patient) ? row.patient[0] : row.patient;
+        if (!pat) return null;
+        return {
+          ...(row as unknown as PatientPackageWithRelations),
+          patient: pat,
+        };
+      })
+      .filter((item): item is PatientPackageWithRelations => item !== null);
+
+    const normalizedCommissions: DoctorCommissionWithRelations[] = (
+      (commissionsRes.data ?? []) as Array<
+        Record<string, unknown> & {
+          doctor:
+            | DoctorCommissionWithRelations["doctor"]
+            | DoctorCommissionWithRelations["doctor"][]
+            | null;
+          invoice:
+            | DoctorCommissionWithRelations["invoice"]
+            | DoctorCommissionWithRelations["invoice"][]
+            | null;
+        }
+      >
+    )
+      .map((row) => {
+        const doc = Array.isArray(row.doctor) ? row.doctor[0] : row.doctor;
+        const inv = Array.isArray(row.invoice) ? row.invoice[0] : row.invoice;
+        if (!doc || !inv) return null;
+        return {
+          ...(row as unknown as DoctorCommissionWithRelations),
+          doctor: doc,
+          invoice: inv,
+        };
+      })
+      .filter((item): item is DoctorCommissionWithRelations => item !== null);
+
+    return (
+      <ClinicWorkspaceShell
+        workspace={workspace}
+        activePath={mod.key}
+        currentRelativePath={`/clinic/${clinic.slug}/modules/${mod.key}`}
+      >
+        <BillingPackagesModuleClient
+          clinicId={clinic.id}
+          clinicName={clinic.name}
+          clinicSlug={clinic.slug}
+          querySuffix={querySuffix}
+          todayDate={todayDate}
+          isFinancialOwner={isFinancialOwner}
+          settings={(settingsRes.data ?? null) as ClinicBillingSettingsRow | null}
+          services={(servicesRes.data ?? []) as ServiceCatalogRow[]}
+          doctors={(doctorsRes.data ?? []) as DoctorRow[]}
+          recentPatients={(patientsRes.data ?? []) as PatientRow[]}
+          invoices={normalizedInvoices}
+          todayPayments={(todayPaymentsRes.data ?? []) as InvoicePaymentRow[]}
+          packages={normalizedPackages}
+          redemptions={(redemptionsRes.data ?? []) as PackageRedemptionRow[]}
+          commissions={normalizedCommissions}
+          closeouts={(closeoutsRes.data ?? []) as DailyCashCloseoutRow[]}
+        />
+      </ClinicWorkspaceShell>
+    );
+  }
+
+  // Remaining Modules (Phase 6 guarded shells kept intact)
   return (
     <ClinicWorkspaceShell
       workspace={workspace}
