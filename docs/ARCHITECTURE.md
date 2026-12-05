@@ -127,7 +127,7 @@ Unknown or invalid module keys always evaluate to `false` (fail-closed).
 | **Phase 0** | Workspace Audit & Authoritative Baseline (`docs/ARCHITECTURE.md`, strict TS, RTL Tailwind, Supabase SSR setup) | **Completed** |
 | **Phase 1** | Multi-Tenant Core, Strict RLS, 6-Module Registry, 3-Layer Feature Gating, Auth & RBAC, Super Admin Control Panel (`/admin`), Tenant Workspace Shell (`/clinic/[slug]`), Unit Tests | **Completed** |
 | **Phase 2** | Patient Registry, Doctors Directory, Instant Command Search, and Module 1 (`appointments_whatsapp`: 3-Click Smart Booking, Overlap Protection, Waitlist Auto-Fill, WhatsApp Sandbox/Cloud Reminders, Zero-PII `/confirm/[token]`) | **Completed** |
-| **Phase 3** | `live_queue`: Real-time Supabase Realtime waiting room display (TV mode), ticket calling, and room assignment | Planned |
+| **Phase 3** | Module 2 (`live_queue`: Rotatable Zero-PII Waiting Room TV Screen, Patient Mobile QR Live Tracker, Atomic Sequential Ticketing, 1-Click Doctor Call-Next, Local QR Generation, Zero-PII Realtime Broadcast) | **Completed** |
 | **Phase 4** | `smart_emr`: Specialty-tailored EMR templates (Dental charting, Dermatology/Laser session logs, Physiotherapy plans) with encrypted attachments | Planned |
 | **Phase 5** | `billing_packages`: Treatment bundles/sessions ledger, Saudi VAT calculation, and ZATCA Phase 2 e-invoicing integration | Planned |
 | **Phase 6** | `auto_recall` & `smart_reviews`: Automated recall campaigns, post-visit satisfaction routing, and Google Maps review growth workflows | Planned |
@@ -148,3 +148,20 @@ Unknown or invalid module keys always evaluate to `false` (fail-closed).
 1. **DB-Level Feature Gate:** RLS policies on `appointments`, `appointment_waitlist`, and `whatsapp_reminders` enforce **both** active clinic membership AND `public.is_clinic_module_enabled(clinic_id, 'appointments_whatsapp') = true`.
 2. **Anti-Scraping Command Search (`/api/clinics/[slug]/patients/search`):** Rejects empty or `<2`-character queries, strips PostgREST filter operators, and strictly caps responses at `10` rows.
 3. **Zero-PII Public Token RPCs (`/confirm/[token]`):** Anonymous callers NEVER have direct table grants on `appointments` or `patients`. Instead, `get_appointment_confirmation_preview(uuid)` returns only clinic name, doctor name, service label, time, and status; `respond_to_appointment_token(uuid, decision)` atomically confirms or cancels a `scheduled` appointment, cancels pending reminders, and writes a `system` entry to `audit_logs`.
+
+---
+
+## 7. Phase 3 Architecture Details (Module 2: `live_queue`)
+
+### Database Tables & Atomic RPCs (`0004_live_queue.sql`)
+- `public.clinic_queue_boards`: Stores one rotatable, unguessable `board_token` UUID per clinic for `/queue/tv/[boardToken]` (no clinic slugs or UUIDs exposed publicly). Rotatable exclusively by `clinic_owner` and `super_admin` with automatic audit logging.
+- `public.queue_tickets`: Tenant-scoped sequential daily tickets (`UNIQUE (clinic_id, queue_date, ticket_number)`), partial unique index preventing duplicate active tickets for the same `appointment_id`, cross-tenant integrity trigger, and unguessable `public_tracking_token` UUID for `/queue/track/[trackingToken]`.
+- **Layer-3 DB Module Gate:** All RLS policies on `clinic_queue_boards` and `queue_tickets` require BOTH active clinic membership AND `public.is_clinic_module_enabled(clinic_id, 'live_queue') = true`. `doctor` and `receptionist` roles have **NO DELETE policy**.
+- **Atomic RPCs:**
+  - `public.issue_queue_ticket(...)`: Uses `pg_advisory_xact_lock` keyed on `(clinic_id, queue_date)` for race-free sequential numbering (`Q-001`, `Q-002`, ...), optional sync with `appointments` (`scheduled -> waiting`), and audit logging.
+  - `public.call_next_queue_ticket(...)`: Atomically completes current `in_room`/`called` ticket, claims next `waiting` ticket ordered by `(priority = 'urgent') DESC, checked_in_at ASC, ticket_number ASC` via `FOR UPDATE SKIP LOCKED`, syncs linked appointments, and writes to `audit_logs`.
+
+### Zero-PII Realtime Broadcast & Local QR Architecture
+1. **Locked Tables:** `public.queue_tickets` and `public.clinic_queue_boards` revoke all `anon` privileges and are NEVER exposed via Postgres Changes to public clients.
+2. **Zero-PII Broadcast:** Every queue mutation emits a lightweight Supabase Realtime Broadcast ping (`{ type: "queue_updated", ts }`) on `queue_refresh:<board_token>`. Public TV screens (`/queue/tv/[boardToken]`) and patient QR trackers (`/queue/track/[trackingToken]`) re-fetch their respective allowlist-projected Zero-PII RPC endpoints (`/api/public/queue/board/[boardToken]`, `/api/public/queue/track/[trackingToken]`), backed by a resilient 15-second fallback poll.
+3. **Local QR Generation:** All patient tracking QR codes are generated locally via the `qrcode` package (canvas/SVG) so unguessable tracking URLs never leak to third-party QR image services.

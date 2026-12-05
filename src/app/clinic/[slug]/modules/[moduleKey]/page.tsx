@@ -12,6 +12,7 @@ import { ClinicWorkspaceShell } from "@/components/clinic/ClinicWorkspaceShell";
 import { ModuleApiProbeButton } from "@/components/clinic/ModuleApiProbeButton";
 import { SetupRequiredBanner } from "@/components/common/SetupRequiredBanner";
 import { ModuleIcon } from "@/components/modules/ModuleIcon";
+import { LiveQueueModuleClient } from "@/components/queue/LiveQueueModuleClient";
 import {
   getSaudiDateString,
   getSaudiDayRange,
@@ -24,8 +25,10 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isWhatsAppCloudConfigured } from "@/lib/whatsapp/provider";
 import type {
   AppointmentWithRelations,
+  ClinicQueueBoardRow,
   DoctorRow,
   PatientRow,
+  QueueTicketWithRelations,
   WaitlistWithRelations,
   WhatsappReminderRow,
 } from "@/types/database";
@@ -83,6 +86,36 @@ interface RawWaitlistRow {
   doctor:
     | WaitlistWithRelations["doctor"]
     | WaitlistWithRelations["doctor"][]
+    | null;
+}
+
+interface RawQueueTicketRow {
+  id: string;
+  clinic_id: string;
+  doctor_id: string;
+  patient_id: string;
+  appointment_id: string | null;
+  queue_date: string;
+  ticket_number: number;
+  ticket_code: string;
+  priority: QueueTicketWithRelations["priority"];
+  status: QueueTicketWithRelations["status"];
+  room_label: string | null;
+  public_tracking_token: string;
+  checked_in_at: string;
+  called_at: string | null;
+  started_at: string | null;
+  completed_at: string | null;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+  patient:
+    | QueueTicketWithRelations["patient"]
+    | QueueTicketWithRelations["patient"][]
+    | null;
+  doctor:
+    | QueueTicketWithRelations["doctor"]
+    | QueueTicketWithRelations["doctor"][]
     | null;
 }
 
@@ -315,7 +348,126 @@ export default async function ClinicModulePage({
     );
   }
 
-  // Remaining Modules (Phase 3–6 guarded shells kept intact)
+  // Phase 3 Full Module 2: live_queue
+  if (mod.key === "live_queue") {
+    const queueDate = getSaudiDateString();
+    const { dayStartIso, dayEndIso } = getSaudiDayRange(queueDate);
+    const supabase = await createSupabaseServerClient();
+    const appointmentsModuleEnabled =
+      effectiveModules.appointments_whatsapp === true;
+    const canManageBoard =
+      effectiveViewRole === "clinic_owner" ||
+      effectiveViewRole === "super_admin";
+
+    const [
+      boardResult,
+      doctorsResult,
+      patientsResult,
+      ticketsResult,
+      scheduledApptsResult,
+    ] = await Promise.all([
+      supabase
+        .from("clinic_queue_boards")
+        .select(
+          "id, clinic_id, board_token, is_active, display_title_ar, rotated_at, created_at, updated_at"
+        )
+        .eq("clinic_id", clinic.id)
+        .maybeSingle(),
+      supabase
+        .from("doctors")
+        .select(
+          "id, clinic_id, user_id, full_name, specialty, slot_duration_minutes, commission_rate, is_active, created_at, updated_at"
+        )
+        .eq("clinic_id", clinic.id)
+        .order("full_name", { ascending: true }),
+      supabase
+        .from("patients")
+        .select(
+          "id, clinic_id, full_name, phone, phone_last4, national_id, gender, date_of_birth, notes, created_by, created_at, updated_at"
+        )
+        .eq("clinic_id", clinic.id)
+        .order("updated_at", { ascending: false })
+        .limit(20),
+      supabase
+        .from("queue_tickets")
+        .select(
+          "id, clinic_id, doctor_id, patient_id, appointment_id, queue_date, ticket_number, ticket_code, priority, status, room_label, public_tracking_token, checked_in_at, called_at, started_at, completed_at, created_by, created_at, updated_at, patient:patients(id, full_name, phone, phone_last4), doctor:doctors(id, full_name, specialty, slot_duration_minutes)"
+        )
+        .eq("clinic_id", clinic.id)
+        .eq("queue_date", queueDate)
+        .order("ticket_number", { ascending: true }),
+      appointmentsModuleEnabled
+        ? supabase
+            .from("appointments")
+            .select(
+              "id, clinic_id, patient_id, doctor_id, starts_at, ends_at, status, service_label, confirmation_token, confirmed_at, cancellation_reason, created_by, created_at, updated_at, patient:patients(id, full_name, phone, phone_last4), doctor:doctors(id, full_name, specialty, slot_duration_minutes)"
+            )
+            .eq("clinic_id", clinic.id)
+            .eq("status", "scheduled")
+            .gte("starts_at", dayStartIso)
+            .lte("starts_at", dayEndIso)
+            .order("starts_at", { ascending: true })
+        : Promise.resolve({ data: [] as unknown[] }),
+    ]);
+
+    const board = (boardResult.data ?? null) as ClinicQueueBoardRow | null;
+    const doctors = (doctorsResult.data ?? []) as DoctorRow[];
+    const recentPatients = (patientsResult.data ?? []) as PatientRow[];
+
+    const rawTickets = (ticketsResult.data ?? []) as unknown as RawQueueTicketRow[];
+    const tickets: QueueTicketWithRelations[] = rawTickets
+      .map((row) => {
+        const pat = Array.isArray(row.patient) ? row.patient[0] : row.patient;
+        const doc = Array.isArray(row.doctor) ? row.doctor[0] : row.doctor;
+        if (!pat || !doc) return null;
+        return {
+          ...row,
+          patient: pat,
+          doctor: doc,
+        };
+      })
+      .filter((item): item is QueueTicketWithRelations => item !== null);
+
+    const rawScheduled = (scheduledApptsResult.data ??
+      []) as unknown as RawAppointmentRow[];
+    const todayScheduledAppointments: AppointmentWithRelations[] = rawScheduled
+      .map((row) => {
+        const pat = Array.isArray(row.patient) ? row.patient[0] : row.patient;
+        const doc = Array.isArray(row.doctor) ? row.doctor[0] : row.doctor;
+        if (!pat || !doc) return null;
+        return {
+          ...row,
+          patient: pat,
+          doctor: doc,
+        };
+      })
+      .filter((item): item is AppointmentWithRelations => item !== null);
+
+    return (
+      <ClinicWorkspaceShell
+        workspace={workspace}
+        activePath={mod.key}
+        currentRelativePath={`/clinic/${clinic.slug}/modules/${mod.key}`}
+      >
+        <LiveQueueModuleClient
+          clinicId={clinic.id}
+          clinicName={clinic.name}
+          clinicSlug={clinic.slug}
+          querySuffix={querySuffix}
+          queueDate={queueDate}
+          canManageBoard={canManageBoard}
+          appointmentsModuleEnabled={appointmentsModuleEnabled}
+          board={board}
+          doctors={doctors}
+          recentPatients={recentPatients}
+          todayScheduledAppointments={todayScheduledAppointments}
+          tickets={tickets}
+        />
+      </ClinicWorkspaceShell>
+    );
+  }
+
+  // Remaining Modules (Phase 4–6 guarded shells kept intact)
   return (
     <ClinicWorkspaceShell
       workspace={workspace}

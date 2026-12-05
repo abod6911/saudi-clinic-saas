@@ -211,3 +211,92 @@ export interface PublicAppointmentPreview {
   status: AppointmentStatus;
   confirmed_at: string | null;
 }
+
+export type QueuePriority = "normal" | "urgent";
+
+export type QueueTicketStatus =
+  | "waiting"
+  | "called"
+  | "in_room"
+  | "completed"
+  | "skipped"
+  | "cancelled";
+
+export interface ClinicQueueBoardRow {
+  id: string;
+  clinic_id: string;
+  board_token: string;
+  is_active: boolean;
+  display_title_ar: string | null;
+  rotated_at: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface QueueTicketRow {
+  id: string;
+  clinic_id: string;
+  doctor_id: string;
+  patient_id: string;
+  appointment_id: string | null;
+  queue_date: string;
+  ticket_number: number;
+  ticket_code: string;
+  priority: QueuePriority;
+  status: QueueTicketStatus;
+  room_label: string | null;
+  public_tracking_token: string;
+  checked_in_at: string;
+  called_at: string | null;
+  started_at: string | null;
+  completed_at: string | null;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface QueueTicketWithRelations extends QueueTicketRow {
+  patient: Pick<PatientRow, "id" | "full_name" | "phone" | "phone_last4">;
+  doctor: Pick<
+    DoctorRow,
+    "id" | "full_name" | "specialty" | "slot_duration_minutes"
+  >;
+}
+
+export interface PublicQueueActiveCall {
+  ticket_code: string;
+  status: "called" | "in_room";
+  doctor_name: string;
+  room_label: string | null;
+  called_at: string | null;
+}
+
+export interface PublicQueueWaitingItem {
+  ticket_code: string;
+  priority: QueuePriority;
+  doctor_name: string;
+  checked_in_at: string;
+}
+
+export interface PublicQueueBoardPayload {
+  clinic_name: string;
+  display_title_ar: string;
+  queue_date: string;
+  active_calls: PublicQueueActiveCall[];
+  waiting_tickets: PublicQueueWaitingItem[];
+  waiting_count: number;
+}
+
+export interface PublicTicketStatusPayload {
+  clinic_name: string;
+  ticket_code: string;
+  status: QueueTicketStatus;
+  priority: QueuePriority;
+  doctor_name: string;
+  room_label: string | null;
+  people_ahead: number;
+  estimated_wait_minutes: number;
+  called_at: string | null;
+  queue_date: string;
+  refresh_channel_token: string | null;
+}

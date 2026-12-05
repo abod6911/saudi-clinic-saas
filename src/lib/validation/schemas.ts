@@ -299,3 +299,101 @@ export type DismissWaitlistEntryInput = z.infer<
   typeof dismissWaitlistEntrySchema
 >;
 export type PublicTokenDecisionInput = z.infer<typeof publicTokenDecisionSchema>;
+
+export const queuePrioritySchema = z.enum(["normal", "urgent"]);
+
+export const queueTicketStatusSchema = z.enum([
+  "waiting",
+  "called",
+  "in_room",
+  "completed",
+  "skipped",
+  "cancelled",
+]);
+
+export const issueQueueTicketSchema = z.object({
+  clinicId: z.string().uuid("معرّف العيادة غير صالح"),
+  doctorId: z.string().uuid("يرجى اختيار الطبيب"),
+  patientId: z.string().uuid("يرجى اختيار المريض"),
+  queueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "التاريخ غير صالح"),
+  appointmentId: z
+    .string()
+    .trim()
+    .optional()
+    .nullable()
+    .transform((v) => (v && v.length > 0 ? v : null))
+    .refine(
+      (v) =>
+        v === null ||
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v),
+      "معرّف الموعد غير صالح"
+    ),
+  priority: queuePrioritySchema.default("normal"),
+  roomLabel: z
+    .string()
+    .trim()
+    .max(60, "اسم الغرفة طويل جداً")
+    .optional()
+    .nullable()
+    .transform((v) => (v && v.length > 0 ? v : null)),
+});
+
+export const callNextQueueTicketSchema = z.object({
+  clinicId: z.string().uuid("معرّف العيادة غير صالح"),
+  doctorId: z.string().uuid("يرجى اختيار الطبيب"),
+  queueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "التاريخ غير صالح"),
+  roomLabel: z
+    .string()
+    .trim()
+    .max(60, "اسم الغرفة طويل جداً")
+    .optional()
+    .nullable()
+    .transform((v) => (v && v.length > 0 ? v : null)),
+  autoCompleteCurrent: z.boolean().default(true),
+});
+
+export const updateQueueTicketStatusSchema = z.object({
+  clinicId: z.string().uuid("معرّف العيادة غير صالح"),
+  ticketId: z.string().uuid("معرّف التذكرة غير صالح"),
+  status: queueTicketStatusSchema,
+  roomLabel: z
+    .string()
+    .trim()
+    .max(60)
+    .optional()
+    .nullable()
+    .transform((v) => (v && v.length > 0 ? v : null)),
+});
+
+export const recallQueueTicketSchema = z.object({
+  clinicId: z.string().uuid("معرّف العيادة غير صالح"),
+  ticketId: z.string().uuid("معرّف التذكرة غير صالح"),
+  roomLabel: z
+    .string()
+    .trim()
+    .max(60)
+    .optional()
+    .nullable()
+    .transform((v) => (v && v.length > 0 ? v : null)),
+});
+
+export const rotateQueueBoardTokenSchema = z.object({
+  clinicId: z.string().uuid("معرّف العيادة غير صالح"),
+  displayTitleAr: z
+    .string()
+    .trim()
+    .max(100)
+    .optional()
+    .nullable()
+    .transform((v) => (v && v.length > 0 ? v : null)),
+});
+
+export type IssueQueueTicketInput = z.infer<typeof issueQueueTicketSchema>;
+export type CallNextQueueTicketInput = z.infer<typeof callNextQueueTicketSchema>;
+export type UpdateQueueTicketStatusInput = z.infer<
+  typeof updateQueueTicketStatusSchema
+>;
+export type RecallQueueTicketInput = z.infer<typeof recallQueueTicketSchema>;
+export type RotateQueueBoardTokenInput = z.infer<
+  typeof rotateQueueBoardTokenSchema
+>;
