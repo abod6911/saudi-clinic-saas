@@ -1,0 +1,215 @@
+import crypto from "node:crypto";
+import type { ReminderType } from "@/types/database";
+
+export interface WhatsAppReminderMessageInput {
+  readonly recipientPhone: string;
+  readonly clinicName: string;
+  readonly doctorName: string;
+  readonly serviceLabel: string;
+  readonly startsAt: string;
+  readonly reminderType: ReminderType;
+  readonly confirmationToken: string;
+  readonly baseUrl?: string;
+}
+
+export interface WhatsAppDispatchResult {
+  readonly mode: "cloud" | "sandbox";
+  readonly status: "sent" | "sandbox_logged" | "failed";
+  readonly providerMessageId: string | null;
+  readonly formattedMessage: string;
+  readonly confirmationUrl: string;
+  readonly errorMessage: string | null;
+  readonly payload: Record<string, unknown>;
+}
+
+const REMINDER_HEADER_AR: Readonly<Record<ReminderType, string>> = {
+  t_minus_24h: "تذكير بموعدك غداً",
+  t_minus_2h: "تذكير عاجل: موعدك بعد ساعتين",
+  manual_confirmation: "تأكيد حجز موعدك",
+};
+
+export function resolveAppBaseUrl(overrideBaseUrl?: string): string {
+  const raw =
+    overrideBaseUrl?.trim() ||
+    process.env.NEXT_PUBLIC_APP_URL?.trim() ||
+    "http://localhost:3000";
+  return raw.replace(/\/+$/, "");
+}
+
+export function buildConfirmationUrl(
+  confirmationToken: string,
+  baseUrl?: string
+): string {
+  return `${resolveAppBaseUrl(baseUrl)}/confirm/${encodeURIComponent(confirmationToken)}`;
+}
+
+export function formatSaudiDateTimeAr(isoString: string): string {
+  const date = new Date(isoString);
+  if (Number.isNaN(date.getTime())) {
+    return isoString;
+  }
+  return new Intl.DateTimeFormat("ar-SA", {
+    timeZone: "Asia/Riyadh",
+    weekday: "long",
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(date);
+}
+
+export function formatArabicReminderMessage(params: {
+  clinicName: string;
+  doctorName: string;
+  serviceLabel: string;
+  startsAt: string;
+  reminderType: ReminderType;
+  confirmationUrl: string;
+}): string {
+  const header = REMINDER_HEADER_AR[params.reminderType];
+  const formattedTime = formatSaudiDateTimeAr(params.startsAt);
+
+  return [
+    `مرحباً بك في ${params.clinicName}`,
+    `${header}:`,
+    `• الطبيب: د. ${params.doctorName}`,
+    `• الخدمة: ${params.serviceLabel}`,
+    `• الموعد: ${formattedTime}`,
+    ``,
+    `لتأكيد الحضور أو إلغاء الموعد بضغطة زر:`,
+    params.confirmationUrl,
+  ].join("\n");
+}
+
+export function isWhatsAppCloudConfigured(): boolean {
+  const token = process.env.WHATSAPP_ACCESS_TOKEN?.trim();
+  const phoneId = process.env.WHATSAPP_PHONE_NUMBER_ID?.trim();
+  return Boolean(token && phoneId);
+}
+
+/**
+ * Dispatches a WhatsApp reminder via Meta WhatsApp Cloud API when configured,
+ * or safely runs in Sandbox Mode (formatting & logging realistic Arabic payloads
+ * without external API charges during development).
+ */
+export async function sendWhatsAppReminder(
+  input: WhatsAppReminderMessageInput
+): Promise<WhatsAppDispatchResult> {
+  const confirmationUrl = buildConfirmationUrl(
+    input.confirmationToken,
+    input.baseUrl
+  );
+  const formattedMessage = formatArabicReminderMessage({
+    clinicName: input.clinicName,
+    doctorName: input.doctorName,
+    serviceLabel: input.serviceLabel,
+    startsAt: input.startsAt,
+    reminderType: input.reminderType,
+    confirmationUrl,
+  });
+
+  const accessToken = process.env.WHATSAPP_ACCESS_TOKEN?.trim();
+  const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID?.trim();
+
+  if (!accessToken || !phoneNumberId) {
+    const sandboxId = `sandbox_${crypto.randomUUID()}`;
+    return {
+      mode: "sandbox",
+      status: "sandbox_logged",
+      providerMessageId: sandboxId,
+      formattedMessage,
+      confirmationUrl,
+      errorMessage: null,
+      payload: {
+        mode: "sandbox",
+        to: input.recipientPhone,
+        reminderType: input.reminderType,
+        confirmationUrl,
+        body: formattedMessage,
+      },
+    };
+  }
+
+  const normalizedMetaPhone = input.recipientPhone.replace(/^\+/, "");
+  const requestBody = {
+    messaging_product: "whatsapp",
+    recipient_type: "individual",
+    to: normalizedMetaPhone,
+    type: "text",
+    text: {
+      preview_url: false,
+      body: formattedMessage,
+    },
+  };
+
+  try {
+    const response = await fetch(
+      `https://graph.facebook.com/v21.0/${encodeURIComponent(phoneNumberId)}/messages`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(requestBody),
+      }
+    );
+
+    const json = (await response.json().catch(() => ({}))) as {
+      messages?: Array<{ id?: string }>;
+      error?: { message?: string };
+    };
+
+    if (!response.ok) {
+      return {
+        mode: "cloud",
+        status: "failed",
+        providerMessageId: null,
+        formattedMessage,
+        confirmationUrl,
+        errorMessage:
+          json.error?.message ?? `Meta Cloud API HTTP ${response.status}`,
+        payload: {
+          mode: "cloud",
+          httpStatus: response.status,
+          to: input.recipientPhone,
+          confirmationUrl,
+          body: formattedMessage,
+        },
+      };
+    }
+
+    const messageId = json.messages?.[0]?.id ?? null;
+    return {
+      mode: "cloud",
+      status: "sent",
+      providerMessageId: messageId,
+      formattedMessage,
+      confirmationUrl,
+      errorMessage: null,
+      payload: {
+        mode: "cloud",
+        to: input.recipientPhone,
+        confirmationUrl,
+        body: formattedMessage,
+        providerMessageId: messageId,
+      },
+    };
+  } catch (err) {
+    return {
+      mode: "cloud",
+      status: "failed",
+      providerMessageId: null,
+      formattedMessage,
+      confirmationUrl,
+      errorMessage: err instanceof Error ? err.message : "Network error",
+      payload: {
+        mode: "cloud",
+        to: input.recipientPhone,
+        confirmationUrl,
+        body: formattedMessage,
+      },
+    };
+  }
+}

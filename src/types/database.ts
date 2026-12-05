@@ -91,3 +91,123 @@ export interface ClinicWithPlan extends ClinicRow {
   plan: PlanRow;
   overrides: ClinicFeatureOverrideRow[];
 }
+
+export type PatientGender = "male" | "female";
+
+export type AppointmentStatus =
+  | "scheduled"
+  | "waiting"
+  | "in_progress"
+  | "completed"
+  | "no_show"
+  | "cancelled";
+
+export type WaitlistStatus = "waiting" | "converted" | "dismissed";
+
+export type ReminderType =
+  | "t_minus_24h"
+  | "t_minus_2h"
+  | "manual_confirmation";
+
+export type ReminderStatus =
+  | "pending"
+  | "sent"
+  | "sandbox_logged"
+  | "failed"
+  | "cancelled";
+
+export interface DoctorRow {
+  id: string;
+  clinic_id: string;
+  user_id: string | null;
+  full_name: string;
+  specialty: string;
+  slot_duration_minutes: number;
+  commission_rate: number;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PatientRow {
+  id: string;
+  clinic_id: string;
+  full_name: string;
+  phone: string;
+  phone_last4: string;
+  national_id: string | null;
+  gender: PatientGender;
+  date_of_birth: string | null;
+  notes: string;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AppointmentRow {
+  id: string;
+  clinic_id: string;
+  patient_id: string;
+  doctor_id: string;
+  starts_at: string;
+  ends_at: string;
+  status: AppointmentStatus;
+  service_label: string;
+  confirmation_token: string;
+  confirmed_at: string | null;
+  cancellation_reason: string | null;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AppointmentWithRelations extends AppointmentRow {
+  patient: Pick<PatientRow, "id" | "full_name" | "phone" | "phone_last4">;
+  doctor: Pick<
+    DoctorRow,
+    "id" | "full_name" | "specialty" | "slot_duration_minutes"
+  >;
+}
+
+export interface WaitlistRow {
+  id: string;
+  clinic_id: string;
+  patient_id: string;
+  doctor_id: string | null;
+  preferred_date: string;
+  notes: string;
+  status: WaitlistStatus;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface WaitlistWithRelations extends WaitlistRow {
+  patient: Pick<PatientRow, "id" | "full_name" | "phone" | "phone_last4">;
+  doctor: Pick<DoctorRow, "id" | "full_name" | "specialty"> | null;
+}
+
+export interface WhatsappReminderRow {
+  id: string;
+  clinic_id: string;
+  appointment_id: string;
+  reminder_type: ReminderType;
+  recipient_phone: string;
+  scheduled_for: string;
+  status: ReminderStatus;
+  provider_message_id: string | null;
+  payload: Record<string, unknown>;
+  sent_at: string | null;
+  error_message: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PublicAppointmentPreview {
+  clinic_name: string;
+  doctor_name: string;
+  service_label: string;
+  starts_at: string;
+  ends_at: string;
+  status: AppointmentStatus;
+  confirmed_at: string | null;
+}

@@ -126,9 +126,25 @@ Unknown or invalid module keys always evaluate to `false` (fail-closed).
 | :--- | :--- | :--- |
 | **Phase 0** | Workspace Audit & Authoritative Baseline (`docs/ARCHITECTURE.md`, strict TS, RTL Tailwind, Supabase SSR setup) | **Completed** |
 | **Phase 1** | Multi-Tenant Core, Strict RLS, 6-Module Registry, 3-Layer Feature Gating, Auth & RBAC, Super Admin Control Panel (`/admin`), Tenant Workspace Shell (`/clinic/[slug]`), Unit Tests | **Completed** |
-| **Phase 2** | `appointments_whatsapp`: Multi-doctor Arabic/Hijri-aware booking engine, slot rules, and WhatsApp Business API confirmation/reminder webhooks | Planned |
+| **Phase 2** | Patient Registry, Doctors Directory, Instant Command Search, and Module 1 (`appointments_whatsapp`: 3-Click Smart Booking, Overlap Protection, Waitlist Auto-Fill, WhatsApp Sandbox/Cloud Reminders, Zero-PII `/confirm/[token]`) | **Completed** |
 | **Phase 3** | `live_queue`: Real-time Supabase Realtime waiting room display (TV mode), ticket calling, and room assignment | Planned |
 | **Phase 4** | `smart_emr`: Specialty-tailored EMR templates (Dental charting, Dermatology/Laser session logs, Physiotherapy plans) with encrypted attachments | Planned |
 | **Phase 5** | `billing_packages`: Treatment bundles/sessions ledger, Saudi VAT calculation, and ZATCA Phase 2 e-invoicing integration | Planned |
 | **Phase 6** | `auto_recall` & `smart_reviews`: Automated recall campaigns, post-visit satisfaction routing, and Google Maps review growth workflows | Planned |
 | **Phase 7** | Production Hardening: NPHIES readiness, SOC/PDPL compliance tooling, automated backups, observability, and performance audits | Planned |
+
+---
+
+## 6. Phase 2 Architecture Details (Patients, Doctors & `appointments_whatsapp`)
+
+### Database Tables (`0003_patients_doctors_appointments.sql`)
+- `public.doctors`: Clinic-scoped practitioner directory with configurable `slot_duration_minutes` (10–180) and `commission_rate` (0–100). Managed strictly by `clinic_owner` and `super_admin`.
+- `public.patients`: Clinic-scoped patient registry with E.164 normalized `phone`, generated `phone_last4` column for instant search, optional 10-digit `national_id`, and non-clinical administrative `notes`. Unique `(clinic_id, phone)`. `doctor` and `receptionist` roles have **NO DELETE policy**.
+- `public.appointments`: Tenant-scoped booking table with `ends_at > starts_at` check, PostgreSQL GiST exclusion constraint (`appointments_no_doctor_overlap`) blocking overlapping active (`scheduled`, `waiting`, `in_progress`) bookings per doctor, cross-tenant FK integrity trigger, and unguessable `confirmation_token` UUID.
+- `public.appointment_waitlist`: Date-indexed waitlist supporting automatic 1-click slot filling immediately after appointment cancellations.
+- `public.whatsapp_reminders`: Outbox table scheduling `t_minus_24h`, `t_minus_2h`, and `manual_confirmation` messages with full Meta Cloud API / Sandbox Mode payload auditing.
+
+### Layer-3 Database Module Gate & Zero-PII Confirmation Flow
+1. **DB-Level Feature Gate:** RLS policies on `appointments`, `appointment_waitlist`, and `whatsapp_reminders` enforce **both** active clinic membership AND `public.is_clinic_module_enabled(clinic_id, 'appointments_whatsapp') = true`.
+2. **Anti-Scraping Command Search (`/api/clinics/[slug]/patients/search`):** Rejects empty or `<2`-character queries, strips PostgREST filter operators, and strictly caps responses at `10` rows.
+3. **Zero-PII Public Token RPCs (`/confirm/[token]`):** Anonymous callers NEVER have direct table grants on `appointments` or `patients`. Instead, `get_appointment_confirmation_preview(uuid)` returns only clinic name, doctor name, service label, time, and status; `respond_to_appointment_token(uuid, decision)` atomically confirms or cancels a `scheduled` appointment, cancels pending reminders, and writes a `system` entry to `audit_logs`.

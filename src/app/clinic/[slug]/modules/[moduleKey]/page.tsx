@@ -7,20 +7,83 @@ import {
   ShieldAlert,
   Sliders,
 } from "lucide-react";
+import { AppointmentsModuleClient } from "@/components/appointments/AppointmentsModuleClient";
 import { ClinicWorkspaceShell } from "@/components/clinic/ClinicWorkspaceShell";
 import { ModuleApiProbeButton } from "@/components/clinic/ModuleApiProbeButton";
 import { SetupRequiredBanner } from "@/components/common/SetupRequiredBanner";
 import { ModuleIcon } from "@/components/modules/ModuleIcon";
+import {
+  getSaudiDateString,
+  getSaudiDayRange,
+} from "@/lib/appointments/slots";
 import { loadClinicWorkspaceContext } from "@/lib/clinic/loader";
 import { evaluateModuleAccess } from "@/lib/modules/guards";
 import { ROLE_LABELS_AR } from "@/lib/security/rbac";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { isWhatsAppCloudConfigured } from "@/lib/whatsapp/provider";
+import type {
+  AppointmentWithRelations,
+  DoctorRow,
+  PatientRow,
+  WaitlistWithRelations,
+  WhatsappReminderRow,
+} from "@/types/database";
 
 export const dynamic = "force-dynamic";
 
 interface ClinicModulePageProps {
   params: Promise<{ slug: string; moduleKey: string }>;
-  searchParams: Promise<{ as?: string }>;
+  searchParams: Promise<{
+    as?: string;
+    date?: string;
+    bookPatientId?: string;
+  }>;
+}
+
+interface RawAppointmentRow {
+  id: string;
+  clinic_id: string;
+  patient_id: string;
+  doctor_id: string;
+  starts_at: string;
+  ends_at: string;
+  status: AppointmentWithRelations["status"];
+  service_label: string;
+  confirmation_token: string;
+  confirmed_at: string | null;
+  cancellation_reason: string | null;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+  patient:
+    | AppointmentWithRelations["patient"]
+    | AppointmentWithRelations["patient"][]
+    | null;
+  doctor:
+    | AppointmentWithRelations["doctor"]
+    | AppointmentWithRelations["doctor"][]
+    | null;
+}
+
+interface RawWaitlistRow {
+  id: string;
+  clinic_id: string;
+  patient_id: string;
+  doctor_id: string | null;
+  preferred_date: string;
+  notes: string;
+  status: WaitlistWithRelations["status"];
+  created_at: string;
+  updated_at: string;
+  patient:
+    | WaitlistWithRelations["patient"]
+    | WaitlistWithRelations["patient"][]
+    | null;
+  doctor:
+    | WaitlistWithRelations["doctor"]
+    | WaitlistWithRelations["doctor"][]
+    | null;
 }
 
 export default async function ClinicModulePage({
@@ -32,7 +95,7 @@ export default async function ClinicModulePage({
   }
 
   const { slug, moduleKey } = await params;
-  const { as: previewAs } = await searchParams;
+  const { as: previewAs, date: rawDate, bookPatientId } = await searchParams;
   const workspace = await loadClinicWorkspaceContext(slug, previewAs);
 
   if (!workspace) {
@@ -117,6 +180,142 @@ export default async function ClinicModulePage({
 
   const mod = guard.module;
 
+  // Phase 2 Full Module 1: appointments_whatsapp
+  if (mod.key === "appointments_whatsapp") {
+    const selectedDate =
+      rawDate && /^\d{4}-\d{2}-\d{2}$/.test(rawDate)
+        ? rawDate
+        : getSaudiDateString();
+    const { dayStartIso, dayEndIso } = getSaudiDayRange(selectedDate);
+    const supabase = await createSupabaseServerClient();
+
+    const [
+      doctorsResult,
+      patientsResult,
+      appointmentsResult,
+      waitlistResult,
+      remindersResult,
+    ] = await Promise.all([
+      supabase
+        .from("doctors")
+        .select(
+          "id, clinic_id, user_id, full_name, specialty, slot_duration_minutes, commission_rate, is_active, created_at, updated_at"
+        )
+        .eq("clinic_id", clinic.id)
+        .order("full_name", { ascending: true }),
+      supabase
+        .from("patients")
+        .select(
+          "id, clinic_id, full_name, phone, phone_last4, national_id, gender, date_of_birth, notes, created_by, created_at, updated_at"
+        )
+        .eq("clinic_id", clinic.id)
+        .order("updated_at", { ascending: false })
+        .limit(25),
+      supabase
+        .from("appointments")
+        .select(
+          "id, clinic_id, patient_id, doctor_id, starts_at, ends_at, status, service_label, confirmation_token, confirmed_at, cancellation_reason, created_by, created_at, updated_at, patient:patients(id, full_name, phone, phone_last4), doctor:doctors(id, full_name, specialty, slot_duration_minutes)"
+        )
+        .eq("clinic_id", clinic.id)
+        .gte("starts_at", dayStartIso)
+        .lte("starts_at", dayEndIso)
+        .order("starts_at", { ascending: true }),
+      supabase
+        .from("appointment_waitlist")
+        .select(
+          "id, clinic_id, patient_id, doctor_id, preferred_date, notes, status, created_at, updated_at, patient:patients(id, full_name, phone, phone_last4), doctor:doctors(id, full_name, specialty)"
+        )
+        .eq("clinic_id", clinic.id)
+        .eq("status", "waiting")
+        .order("preferred_date", { ascending: true })
+        .limit(30),
+      supabase
+        .from("whatsapp_reminders")
+        .select(
+          "id, clinic_id, appointment_id, reminder_type, recipient_phone, scheduled_for, status, provider_message_id, payload, sent_at, error_message, created_at, updated_at"
+        )
+        .eq("clinic_id", clinic.id)
+        .order("created_at", { ascending: false })
+        .limit(40),
+    ]);
+
+    const doctors = (doctorsResult.data ?? []) as DoctorRow[];
+    const recentPatients = (patientsResult.data ?? []) as PatientRow[];
+
+    const rawAppts = (appointmentsResult.data ??
+      []) as unknown as RawAppointmentRow[];
+    const appointments: AppointmentWithRelations[] = rawAppts
+      .map((row) => {
+        const pat = Array.isArray(row.patient) ? row.patient[0] : row.patient;
+        const doc = Array.isArray(row.doctor) ? row.doctor[0] : row.doctor;
+        if (!pat || !doc) return null;
+        return {
+          ...row,
+          patient: pat,
+          doctor: doc,
+        };
+      })
+      .filter((item): item is AppointmentWithRelations => item !== null);
+
+    const rawWaitlist = (waitlistResult.data ?? []) as unknown as RawWaitlistRow[];
+    const waitlist: WaitlistWithRelations[] = rawWaitlist
+      .map((row) => {
+        const pat = Array.isArray(row.patient) ? row.patient[0] : row.patient;
+        const doc = Array.isArray(row.doctor) ? row.doctor[0] : row.doctor;
+        if (!pat) return null;
+        return {
+          ...row,
+          patient: pat,
+          doctor: doc ?? null,
+        };
+      })
+      .filter((item): item is WaitlistWithRelations => item !== null);
+
+    const reminders = (remindersResult.data ?? []) as WhatsappReminderRow[];
+
+    let initialBookPatient: PatientRow | null = null;
+    if (bookPatientId) {
+      initialBookPatient =
+        recentPatients.find((p) => p.id === bookPatientId) ?? null;
+      if (!initialBookPatient) {
+        const { data: specificPatient } = await supabase
+          .from("patients")
+          .select(
+            "id, clinic_id, full_name, phone, phone_last4, national_id, gender, date_of_birth, notes, created_by, created_at, updated_at"
+          )
+          .eq("clinic_id", clinic.id)
+          .eq("id", bookPatientId)
+          .maybeSingle();
+        if (specificPatient) {
+          initialBookPatient = specificPatient as PatientRow;
+        }
+      }
+    }
+
+    return (
+      <ClinicWorkspaceShell
+        workspace={workspace}
+        activePath={mod.key}
+        currentRelativePath={`/clinic/${clinic.slug}/modules/${mod.key}`}
+      >
+        <AppointmentsModuleClient
+          clinicId={clinic.id}
+          clinicSlug={clinic.slug}
+          querySuffix={querySuffix}
+          selectedDate={selectedDate}
+          doctors={doctors}
+          recentPatients={recentPatients}
+          appointments={appointments}
+          waitlist={waitlist}
+          reminders={reminders}
+          isWhatsAppCloudMode={isWhatsAppCloudConfigured()}
+          initialBookPatient={initialBookPatient}
+        />
+      </ClinicWorkspaceShell>
+    );
+  }
+
+  // Remaining Modules (Phase 3–6 guarded shells kept intact)
   return (
     <ClinicWorkspaceShell
       workspace={workspace}

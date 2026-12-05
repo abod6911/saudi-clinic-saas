@@ -86,3 +86,216 @@ export type SwitchClinicPlanInput = z.infer<typeof switchClinicPlanSchema>;
 export type ToggleClinicModuleInput = z.infer<typeof toggleClinicModuleSchema>;
 export type ClearClinicOverrideInput = z.infer<typeof clearClinicOverrideSchema>;
 export type UpdateClinicStatusInput = z.infer<typeof updateClinicStatusSchema>;
+
+/**
+ * Normalizes Saudi mobile numbers (05XXXXXXXX, 5XXXXXXXX, 009665XXXXXXXX, +9665XXXXXXXX)
+ * or international E.164 numbers into strict E.164 format (+[country][number]).
+ */
+export function normalizePhoneToE164(raw: string): string {
+  const cleaned = raw.replace(/[\s\-()]/g, "").trim();
+  if (cleaned.startsWith("00")) {
+    return `+${cleaned.slice(2)}`;
+  }
+  if (cleaned.startsWith("+")) {
+    return cleaned;
+  }
+  // Saudi local mobile: 05XXXXXXXX -> +9665XXXXXXXX
+  if (/^05[0-9]{8}$/.test(cleaned)) {
+    return `+966${cleaned.slice(1)}`;
+  }
+  // Saudi mobile without leading zero: 5XXXXXXXX -> +9665XXXXXXXX
+  if (/^5[0-9]{8}$/.test(cleaned)) {
+    return `+966${cleaned}`;
+  }
+  // Saudi with 966 prefix without +
+  if (/^9665[0-9]{8}$/.test(cleaned)) {
+    return `+${cleaned}`;
+  }
+  return cleaned;
+}
+
+export const phoneE164Schema = z
+  .string()
+  .trim()
+  .transform(normalizePhoneToE164)
+  .refine(
+    (val) => /^\+[1-9][0-9]{7,14}$/.test(val),
+    "يرجى إدخال رقم جوال سعودي صحيح (مثال: 05XXXXXXXX أو +9665XXXXXXXX)"
+  );
+
+export const patientGenderSchema = z.enum(["male", "female"]);
+
+export const appointmentStatusSchema = z.enum([
+  "scheduled",
+  "waiting",
+  "in_progress",
+  "completed",
+  "no_show",
+  "cancelled",
+]);
+
+export const createDoctorSchema = z.object({
+  clinicId: z.string().uuid("معرّف العيادة غير صالح"),
+  fullName: z
+    .string()
+    .trim()
+    .min(2, "اسم الطبيب يجب أن يكون حرفين على الأقل")
+    .max(120, "اسم الطبيب طويل جداً"),
+  specialty: z
+    .string()
+    .trim()
+    .min(2, "التخصص مطلوب")
+    .max(100, "التخصص طويل جداً"),
+  slotDurationMinutes: z.coerce
+    .number()
+    .int()
+    .min(10, "مدة الموعد لا تقل عن 10 دقائق")
+    .max(180, "مدة الموعد لا تزيد عن 180 دقيقة")
+    .default(30),
+  commissionRate: z.coerce
+    .number()
+    .min(0, "النسبة بين 0 و 100")
+    .max(100, "النسبة بين 0 و 100")
+    .default(0),
+});
+
+export const toggleDoctorActiveSchema = z.object({
+  clinicId: z.string().uuid("معرّف العيادة غير صالح"),
+  doctorId: z.string().uuid("معرّف الطبيب غير صالح"),
+  isActive: z.boolean(),
+});
+
+export const upsertPatientSchema = z.object({
+  clinicId: z.string().uuid("معرّف العيادة غير صالح"),
+  patientId: z.string().uuid().optional(),
+  fullName: z
+    .string()
+    .trim()
+    .min(2, "اسم المريض يجب أن يكون حرفين على الأقل")
+    .max(120, "اسم المريض طويل جداً"),
+  phone: phoneE164Schema,
+  nationalId: z
+    .string()
+    .trim()
+    .optional()
+    .transform((v) => (v && v.length > 0 ? v : null))
+    .refine(
+      (v) => v === null || /^[0-9]{10}$/.test(v),
+      "رقم الهوية / الإقامة يجب أن يتكون من 10 أرقام"
+    ),
+  gender: patientGenderSchema,
+  dateOfBirth: z
+    .string()
+    .trim()
+    .optional()
+    .transform((v) => (v && v.length > 0 ? v : null))
+    .refine(
+      (v) => v === null || /^\d{4}-\d{2}-\d{2}$/.test(v),
+      "تاريخ الميلاد يجب أن يكون بصيغة YYYY-MM-DD"
+    ),
+  notes: z.string().trim().max(500, "الملاحظات الإدارية طويلة جداً").default(""),
+});
+
+export const quickCreatePatientSchema = z.object({
+  clinicId: z.string().uuid("معرّف العيادة غير صالح"),
+  fullName: z
+    .string()
+    .trim()
+    .min(2, "اسم المريض يجب أن يكون حرفين على الأقل")
+    .max(120),
+  phone: phoneE164Schema,
+  gender: patientGenderSchema.default("male"),
+});
+
+export const createAppointmentSchema = z
+  .object({
+    clinicId: z.string().uuid("معرّف العيادة غير صالح"),
+    patientId: z.string().uuid("يرجى اختيار المريض"),
+    doctorId: z.string().uuid("يرجى اختيار الطبيب"),
+    startsAt: z.string().datetime({ offset: true, message: "وقت البداية غير صالح" }),
+    endsAt: z.string().datetime({ offset: true, message: "وقت النهاية غير صالح" }),
+    serviceLabel: z
+      .string()
+      .trim()
+      .min(2, "نوع الخدمة مطلوب")
+      .max(120, "وصف الخدمة طويل جداً")
+      .default("استشارة طبية"),
+  })
+  .refine(
+    (data) => new Date(data.endsAt).getTime() > new Date(data.startsAt).getTime(),
+    {
+      message: "وقت نهاية الموعد يجب أن يكون بعد وقت البداية",
+      path: ["endsAt"],
+    }
+  );
+
+export const updateAppointmentStatusSchema = z.object({
+  clinicId: z.string().uuid("معرّف العيادة غير صالح"),
+  appointmentId: z.string().uuid("معرّف الموعد غير صالح"),
+  status: appointmentStatusSchema,
+  cancellationReason: z.string().trim().max(250).optional(),
+});
+
+export const createWaitlistEntrySchema = z.object({
+  clinicId: z.string().uuid("معرّف العيادة غير صالح"),
+  patientId: z.string().uuid("يرجى اختيار المريض"),
+  doctorId: z
+    .string()
+    .trim()
+    .optional()
+    .transform((v) => (v && v.length > 0 ? v : null))
+    .refine(
+      (v) =>
+        v === null ||
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v),
+      "معرّف الطبيب غير صالح"
+    ),
+  preferredDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "التاريخ المفضل غير صالح"),
+  notes: z.string().trim().max(300).default(""),
+});
+
+export const convertWaitlistToAppointmentSchema = z
+  .object({
+    clinicId: z.string().uuid("معرّف العيادة غير صالح"),
+    waitlistId: z.string().uuid("معرّف قائمة الانتظار غير صالح"),
+    doctorId: z.string().uuid("معرّف الطبيب غير صالح"),
+    startsAt: z.string().datetime({ offset: true }),
+    endsAt: z.string().datetime({ offset: true }),
+    serviceLabel: z.string().trim().min(2).max(120).default("موعد من قائمة الانتظار"),
+  })
+  .refine(
+    (data) => new Date(data.endsAt).getTime() > new Date(data.startsAt).getTime(),
+    {
+      message: "وقت النهاية يجب أن يكون بعد البداية",
+      path: ["endsAt"],
+    }
+  );
+
+export const dismissWaitlistEntrySchema = z.object({
+  clinicId: z.string().uuid("معرّف العيادة غير صالح"),
+  waitlistId: z.string().uuid("معرّف قائمة الانتظار غير صالح"),
+});
+
+export const publicTokenDecisionSchema = z.object({
+  token: z.string().uuid("رابط التأكيد غير صالح"),
+  decision: z.enum(["confirm", "cancel"]),
+});
+
+export type CreateDoctorInput = z.infer<typeof createDoctorSchema>;
+export type ToggleDoctorActiveInput = z.infer<typeof toggleDoctorActiveSchema>;
+export type UpsertPatientInput = z.infer<typeof upsertPatientSchema>;
+export type QuickCreatePatientInput = z.infer<typeof quickCreatePatientSchema>;
+export type CreateAppointmentInput = z.infer<typeof createAppointmentSchema>;
+export type UpdateAppointmentStatusInput = z.infer<
+  typeof updateAppointmentStatusSchema
+>;
+export type CreateWaitlistEntryInput = z.infer<typeof createWaitlistEntrySchema>;
+export type ConvertWaitlistToAppointmentInput = z.infer<
+  typeof convertWaitlistToAppointmentSchema
+>;
+export type DismissWaitlistEntryInput = z.infer<
+  typeof dismissWaitlistEntrySchema
+>;
+export type PublicTokenDecisionInput = z.infer<typeof publicTokenDecisionSchema>;

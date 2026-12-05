@@ -8,7 +8,10 @@ import {
   LayoutDashboard,
   LogOut,
   ShieldCheck,
+  Stethoscope,
+  Users,
 } from "lucide-react";
+import { CommandSearch } from "@/components/clinic/CommandSearch";
 import { ModuleIcon } from "@/components/modules/ModuleIcon";
 import {
   PLAN_META,
@@ -16,6 +19,7 @@ import {
   STATUS_META,
 } from "@/lib/modules/registry";
 import {
+  canAccessModule,
   canViewAuditLogs,
   ROLE_LABELS_AR,
   TENANT_ROLES,
@@ -35,11 +39,22 @@ export function ClinicWorkspaceShell({
   currentRelativePath,
   children,
 }: ClinicWorkspaceShellProps) {
-  const { clinic, effectiveViewRole, isSuperAdmin, visibleModules, userEmail } =
-    workspace;
+  const {
+    clinic,
+    effectiveModules,
+    effectiveViewRole,
+    isSuperAdmin,
+    visibleModules,
+    userEmail,
+  } = workspace;
 
   const querySuffix = isSuperAdmin ? `?as=${effectiveViewRole}` : "";
   const showAuditLink = canViewAuditLogs(effectiveViewRole);
+  const showDoctorsLink =
+    effectiveViewRole === "clinic_owner" || effectiveViewRole === "super_admin";
+  const canQuickBook =
+    effectiveModules.appointments_whatsapp &&
+    canAccessModule(effectiveViewRole, "appointments_whatsapp");
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -150,6 +165,34 @@ export function ClinicWorkspaceShell({
                     <span>نظرة عامة</span>
                   </Link>
                 </li>
+                <li>
+                  <Link
+                    href={`/clinic/${clinic.slug}/patients${querySuffix}`}
+                    className={`flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
+                      activePath === "patients"
+                        ? "bg-teal-700 font-semibold text-white"
+                        : "text-slate-700 hover:bg-slate-100"
+                    }`}
+                  >
+                    <Users className="h-4 w-4 shrink-0" />
+                    <span>سجل المرضى</span>
+                  </Link>
+                </li>
+                {showDoctorsLink && (
+                  <li>
+                    <Link
+                      href={`/clinic/${clinic.slug}/doctors${querySuffix}`}
+                      className={`flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
+                        activePath === "doctors"
+                          ? "bg-teal-700 font-semibold text-white"
+                          : "text-slate-700 hover:bg-slate-100"
+                      }`}
+                    >
+                      <Stethoscope className="h-4 w-4 shrink-0" />
+                      <span>إدارة الأطباء</span>
+                    </Link>
+                  </li>
+                )}
               </ul>
 
               <p className="mt-4 mb-2 px-3 text-[11px] font-bold text-slate-400">
@@ -233,7 +276,17 @@ export function ClinicWorkspaceShell({
         </aside>
 
         {/* Main Workspace Content */}
-        <main className="min-w-0 flex-1">{children}</main>
+        <main className="min-w-0 flex-1 space-y-5">
+          {/* Clinic Instant Command Search Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <CommandSearch
+              clinicSlug={clinic.slug}
+              querySuffix={querySuffix}
+              canQuickBook={canQuickBook}
+            />
+          </div>
+          {children}
+        </main>
       </div>
     </div>
   );
