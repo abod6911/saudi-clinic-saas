@@ -3,6 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { getSaudiDayRange } from "@/lib/appointments/slots";
 import {
+  triggerAutoRecallForCompletedVisit,
+  triggerSmartReviewForPaidInvoice,
+} from "@/lib/automation/hooks";
+import {
   calculateDailyCashCloseoutSummary,
   calculateInvoiceTotals,
   halalaToSarString,
@@ -424,6 +428,26 @@ export async function issueClinicInvoiceAction(
   }
 
   const invoice = data as InvoiceRow;
+
+  if (invoice.status === "paid") {
+    // Fail-safe Phase 6 cross-module hooks (respect auto_recall & smart_reviews flags; never block billing)
+    await Promise.all([
+      triggerAutoRecallForCompletedVisit({
+        clinicId: parsed.data.clinicId,
+        patientId: invoice.patient_id,
+        doctorId: invoice.doctor_id,
+        appointmentId: invoice.appointment_id,
+        invoiceId: invoice.id,
+      }),
+      triggerSmartReviewForPaidInvoice({
+        clinicId: parsed.data.clinicId,
+        patientId: invoice.patient_id,
+        doctorId: invoice.doctor_id,
+        invoiceId: invoice.id,
+      }),
+    ]);
+  }
+
   revalidatePath(`/clinic/${auth.clinicSlug}/modules/billing_packages`);
 
   return {
@@ -452,19 +476,56 @@ export async function recordInvoicePaymentAction(
   if (!auth.ok) return auth.result;
 
   const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.rpc("record_invoice_payment", {
-    target_clinic_id: parsed.data.clinicId,
-    target_invoice_id: parsed.data.invoiceId,
-    target_amount_halala: parsed.data.amountHalala,
-    target_payment_method: parsed.data.paymentMethod,
-    target_reference_no: parsed.data.referenceNo ?? null,
-  });
+  const { data: paymentResult, error } = await supabase.rpc(
+    "record_invoice_payment",
+    {
+      target_clinic_id: parsed.data.clinicId,
+      target_invoice_id: parsed.data.invoiceId,
+      target_amount_halala: parsed.data.amountHalala,
+      target_payment_method: parsed.data.paymentMethod,
+      target_reference_no: parsed.data.referenceNo ?? null,
+    }
+  );
 
   if (error) {
     return {
       ok: false,
       messageAr: `تعذّر تسجيل الدفعة: ${error.message}`,
     };
+  }
+
+  const nextStatus =
+    paymentResult &&
+    typeof paymentResult === "object" &&
+    "status" in paymentResult
+      ? (paymentResult as { status?: string }).status
+      : undefined;
+
+  if (nextStatus === "paid") {
+    const { data: paidInvoice } = await supabase
+      .from("invoices")
+      .select("id, patient_id, doctor_id, appointment_id")
+      .eq("id", parsed.data.invoiceId)
+      .eq("clinic_id", parsed.data.clinicId)
+      .maybeSingle();
+
+    if (paidInvoice && typeof paidInvoice.patient_id === "string") {
+      await Promise.all([
+        triggerAutoRecallForCompletedVisit({
+          clinicId: parsed.data.clinicId,
+          patientId: paidInvoice.patient_id,
+          doctorId: (paidInvoice.doctor_id as string | null) ?? null,
+          appointmentId: (paidInvoice.appointment_id as string | null) ?? null,
+          invoiceId: paidInvoice.id as string,
+        }),
+        triggerSmartReviewForPaidInvoice({
+          clinicId: parsed.data.clinicId,
+          patientId: paidInvoice.patient_id,
+          doctorId: (paidInvoice.doctor_id as string | null) ?? null,
+          invoiceId: paidInvoice.id as string,
+        }),
+      ]);
+    }
   }
 
   revalidatePath(`/clinic/${auth.clinicSlug}/modules/billing_packages`);

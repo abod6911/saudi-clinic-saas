@@ -15,6 +15,8 @@ import { SetupRequiredBanner } from "@/components/common/SetupRequiredBanner";
 import { SmartEmrModuleClient } from "@/components/emr/SmartEmrModuleClient";
 import { ModuleIcon } from "@/components/modules/ModuleIcon";
 import { LiveQueueModuleClient } from "@/components/queue/LiveQueueModuleClient";
+import { AutoRecallModuleClient } from "@/components/recall/AutoRecallModuleClient";
+import { SmartReviewsModuleClient } from "@/components/reviews/SmartReviewsModuleClient";
 import {
   getSaudiDateString,
   getSaudiDayRange,
@@ -33,6 +35,8 @@ import type {
   AppointmentWithRelations,
   ClinicBillingSettingsRow,
   ClinicQueueBoardRow,
+  ClinicRecallRuleRow,
+  ClinicReviewSettingsRow,
   DailyCashCloseoutRow,
   DoctorCommissionWithRelations,
   DoctorRow,
@@ -42,6 +46,9 @@ import type {
   PatientPackageWithRelations,
   PatientRow,
   QueueTicketWithRelations,
+  RecallTaskWithRelations,
+  ReviewInviteWithRelations,
+  ReviewResponseWithRelations,
   ServiceCatalogRow,
   WaitlistWithRelations,
   WhatsappReminderRow,
@@ -757,7 +764,195 @@ export default async function ClinicModulePage({
     );
   }
 
-  // Remaining Modules (Phase 6 guarded shells kept intact)
+  // Phase 6 Full Module 5: auto_recall (Allows clinic_owner, receptionist, super_admin; denies doctor)
+  if (mod.key === "auto_recall") {
+    const supabase = await createSupabaseServerClient();
+    const isOwner =
+      effectiveViewRole === "clinic_owner" ||
+      effectiveViewRole === "super_admin";
+
+    const [rulesRes, tasksRes, doctorsRes, patientsRes] = await Promise.all([
+      supabase
+        .from("clinic_recall_rules")
+        .select("*")
+        .eq("clinic_id", clinic.id)
+        .order("delay_days", { ascending: true }),
+      supabase
+        .from("recall_tasks")
+        .select(
+          "*, patient:patients(id, full_name, phone, phone_last4), doctor:doctors(id, full_name, specialty)"
+        )
+        .eq("clinic_id", clinic.id)
+        .order("due_at", { ascending: true })
+        .limit(80),
+      supabase
+        .from("doctors")
+        .select("*")
+        .eq("clinic_id", clinic.id)
+        .order("full_name", { ascending: true }),
+      supabase
+        .from("patients")
+        .select("*")
+        .eq("clinic_id", clinic.id)
+        .order("updated_at", { ascending: false })
+        .limit(25),
+    ]);
+
+    const normalizedTasks: RecallTaskWithRelations[] = (
+      (tasksRes.data ?? []) as Array<
+        Record<string, unknown> & {
+          patient:
+            | RecallTaskWithRelations["patient"]
+            | RecallTaskWithRelations["patient"][]
+            | null;
+          doctor:
+            | RecallTaskWithRelations["doctor"]
+            | RecallTaskWithRelations["doctor"][]
+            | null;
+        }
+      >
+    )
+      .map((row) => {
+        const pat = Array.isArray(row.patient) ? row.patient[0] : row.patient;
+        const doc = Array.isArray(row.doctor) ? row.doctor[0] : row.doctor;
+        if (!pat) return null;
+        return {
+          ...(row as unknown as RecallTaskWithRelations),
+          patient: pat,
+          doctor: doc ?? null,
+        };
+      })
+      .filter((item): item is RecallTaskWithRelations => item !== null);
+
+    return (
+      <ClinicWorkspaceShell
+        workspace={workspace}
+        activePath={mod.key}
+        currentRelativePath={`/clinic/${clinic.slug}/modules/${mod.key}`}
+      >
+        <AutoRecallModuleClient
+          clinicId={clinic.id}
+          clinicSlug={clinic.slug}
+          clinicName={clinic.name}
+          querySuffix={querySuffix}
+          isOwner={isOwner}
+          isWhatsAppCloudMode={isWhatsAppCloudConfigured()}
+          rules={(rulesRes.data ?? []) as ClinicRecallRuleRow[]}
+          tasks={normalizedTasks}
+          doctors={(doctorsRes.data ?? []) as DoctorRow[]}
+          recentPatients={(patientsRes.data ?? []) as PatientRow[]}
+        />
+      </ClinicWorkspaceShell>
+    );
+  }
+
+  // Phase 6 Full Module 6: smart_reviews (Strictly clinic_owner & super_admin ONLY; denies doctor & receptionist)
+  if (mod.key === "smart_reviews") {
+    const supabase = await createSupabaseServerClient();
+
+    const [settingsRes, invitesRes, responsesRes, doctorsRes, patientsRes] =
+      await Promise.all([
+        supabase
+          .from("clinic_review_settings")
+          .select("*")
+          .eq("clinic_id", clinic.id)
+          .maybeSingle(),
+        supabase
+          .from("review_invites")
+          .select(
+            "*, patient:patients(id, full_name, phone, phone_last4), doctor:doctors(id, full_name, specialty)"
+          )
+          .eq("clinic_id", clinic.id)
+          .order("created_at", { ascending: false })
+          .limit(50),
+        supabase
+          .from("review_responses")
+          .select(
+            "*, patient:patients(id, full_name, phone, phone_last4), doctor:doctors(id, full_name, specialty)"
+          )
+          .eq("clinic_id", clinic.id)
+          .order("created_at", { ascending: false })
+          .limit(100),
+        supabase
+          .from("doctors")
+          .select("*")
+          .eq("clinic_id", clinic.id)
+          .order("full_name", { ascending: true }),
+        supabase
+          .from("patients")
+          .select("*")
+          .eq("clinic_id", clinic.id)
+          .order("updated_at", { ascending: false })
+          .limit(25),
+      ]);
+
+    const normalizedInvites: ReviewInviteWithRelations[] = (
+      (invitesRes.data ?? []) as Array<
+        Record<string, unknown> & {
+          patient:
+            | ReviewInviteWithRelations["patient"]
+            | ReviewInviteWithRelations["patient"][]
+            | null;
+          doctor:
+            | ReviewInviteWithRelations["doctor"]
+            | ReviewInviteWithRelations["doctor"][]
+            | null;
+        }
+      >
+    ).map((row) => {
+      const pat = Array.isArray(row.patient) ? row.patient[0] : row.patient;
+      const doc = Array.isArray(row.doctor) ? row.doctor[0] : row.doctor;
+      return {
+        ...(row as unknown as ReviewInviteWithRelations),
+        patient: pat ?? null,
+        doctor: doc ?? null,
+      };
+    });
+
+    const normalizedResponses: ReviewResponseWithRelations[] = (
+      (responsesRes.data ?? []) as Array<
+        Record<string, unknown> & {
+          patient:
+            | ReviewResponseWithRelations["patient"]
+            | ReviewResponseWithRelations["patient"][]
+            | null;
+          doctor:
+            | ReviewResponseWithRelations["doctor"]
+            | ReviewResponseWithRelations["doctor"][]
+            | null;
+        }
+      >
+    ).map((row) => {
+      const pat = Array.isArray(row.patient) ? row.patient[0] : row.patient;
+      const doc = Array.isArray(row.doctor) ? row.doctor[0] : row.doctor;
+      return {
+        ...(row as unknown as ReviewResponseWithRelations),
+        patient: pat ?? null,
+        doctor: doc ?? null,
+      };
+    });
+
+    return (
+      <ClinicWorkspaceShell
+        workspace={workspace}
+        activePath={mod.key}
+        currentRelativePath={`/clinic/${clinic.slug}/modules/${mod.key}`}
+      >
+        <SmartReviewsModuleClient
+          clinicId={clinic.id}
+          clinicName={clinic.name}
+          isWhatsAppCloudMode={isWhatsAppCloudConfigured()}
+          settings={(settingsRes.data ?? null) as ClinicReviewSettingsRow | null}
+          invites={normalizedInvites}
+          responses={normalizedResponses}
+          doctors={(doctorsRes.data ?? []) as DoctorRow[]}
+          recentPatients={(patientsRes.data ?? []) as PatientRow[]}
+        />
+      </ClinicWorkspaceShell>
+    );
+  }
+
+  // Fallback guarded shell (all 6 core modules are now implemented)
   return (
     <ClinicWorkspaceShell
       workspace={workspace}

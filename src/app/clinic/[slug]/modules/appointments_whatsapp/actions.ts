@@ -8,6 +8,7 @@ import {
   type ExistingSlotWindow,
 } from "@/lib/appointments/slots";
 import { canTransitionAppointmentStatus } from "@/lib/appointments/status";
+import { triggerAutoRecallForCompletedVisit } from "@/lib/automation/hooks";
 import {
   ModuleDisabledError,
   requireClinicModule,
@@ -304,7 +305,9 @@ export async function updateAppointmentStatusAction(
 
   const { data: current, error: fetchError } = await supabase
     .from("appointments")
-    .select("id, clinic_id, doctor_id, starts_at, ends_at, status, service_label")
+    .select(
+      "id, clinic_id, patient_id, doctor_id, starts_at, ends_at, status, service_label"
+    )
     .eq("id", parsed.data.appointmentId)
     .eq("clinic_id", parsed.data.clinicId)
     .maybeSingle();
@@ -390,6 +393,16 @@ export async function updateAppointmentStatusAction(
         };
       })
       .filter((item): item is WaitlistWithRelations => item !== null);
+  }
+
+  if (nextStatus === "completed") {
+    // Fail-safe Phase 6 cross-module hook (respects auto_recall feature flag; never blocks completion)
+    await triggerAutoRecallForCompletedVisit({
+      clinicId: parsed.data.clinicId,
+      patientId: current.patient_id as string,
+      doctorId: current.doctor_id as string,
+      appointmentId: parsed.data.appointmentId,
+    });
   }
 
   await writeAuditLog({

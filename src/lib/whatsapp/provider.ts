@@ -345,3 +345,280 @@ export async function sendWhatsAppPrescriptionSummary(
     };
   }
 }
+
+export interface WhatsAppRecallMessageInput {
+  readonly recipientPhone: string;
+  readonly clinicName: string;
+  readonly messageBody: string;
+  readonly bookingUrl?: string;
+}
+
+export function formatArabicRecallMessage(
+  input: WhatsAppRecallMessageInput
+): string {
+  const lines = [input.messageBody.trim()];
+  if (input.bookingUrl?.trim()) {
+    lines.push("", `لحجز موعدك القادم في ${input.clinicName}:`, input.bookingUrl.trim());
+  }
+  return lines.join("\n");
+}
+
+/**
+ * Dispatches an automated patient recall message via Meta WhatsApp Cloud API
+ * or safe Sandbox Mode when cloud credentials are not configured.
+ */
+export async function sendWhatsAppRecallMessage(
+  input: WhatsAppRecallMessageInput
+): Promise<Omit<WhatsAppDispatchResult, "confirmationUrl">> {
+  const formattedMessage = formatArabicRecallMessage(input);
+  const accessToken = process.env.WHATSAPP_ACCESS_TOKEN?.trim();
+  const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID?.trim();
+
+  if (!accessToken || !phoneNumberId) {
+    const sandboxId = `sandbox_recall_${crypto.randomUUID()}`;
+    return {
+      mode: "sandbox",
+      status: "sandbox_logged",
+      providerMessageId: sandboxId,
+      formattedMessage,
+      errorMessage: null,
+      payload: {
+        mode: "sandbox",
+        type: "auto_recall",
+        to: input.recipientPhone,
+        clinicName: input.clinicName,
+        body: formattedMessage,
+      },
+    };
+  }
+
+  const normalizedMetaPhone = input.recipientPhone.replace(/^\+/, "");
+  try {
+    const response = await fetch(
+      `https://graph.facebook.com/v21.0/${encodeURIComponent(phoneNumberId)}/messages`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          messaging_product: "whatsapp",
+          recipient_type: "individual",
+          to: normalizedMetaPhone,
+          type: "text",
+          text: {
+            preview_url: false,
+            body: formattedMessage,
+          },
+        }),
+      }
+    );
+
+    const json = (await response.json().catch(() => ({}))) as {
+      messages?: Array<{ id?: string }>;
+      error?: { message?: string };
+    };
+
+    if (!response.ok) {
+      return {
+        mode: "cloud",
+        status: "failed",
+        providerMessageId: null,
+        formattedMessage,
+        errorMessage:
+          json.error?.message ?? `Meta Cloud API HTTP ${response.status}`,
+        payload: {
+          mode: "cloud",
+          type: "auto_recall",
+          httpStatus: response.status,
+          to: input.recipientPhone,
+        },
+      };
+    }
+
+    const messageId = json.messages?.[0]?.id ?? null;
+    return {
+      mode: "cloud",
+      status: "sent",
+      providerMessageId: messageId,
+      formattedMessage,
+      errorMessage: null,
+      payload: {
+        mode: "cloud",
+        type: "auto_recall",
+        to: input.recipientPhone,
+        providerMessageId: messageId,
+      },
+    };
+  } catch (err) {
+    return {
+      mode: "cloud",
+      status: "failed",
+      providerMessageId: null,
+      formattedMessage,
+      errorMessage: err instanceof Error ? err.message : "Network error",
+      payload: {
+        mode: "cloud",
+        type: "auto_recall",
+        to: input.recipientPhone,
+      },
+    };
+  }
+}
+
+export interface WhatsAppReviewInviteInput {
+  readonly recipientPhone: string;
+  readonly clinicName: string;
+  readonly doctorName?: string | null;
+  readonly reviewToken: string;
+  readonly baseUrl?: string;
+}
+
+export interface WhatsAppReviewInviteDispatchResult
+  extends Omit<WhatsAppDispatchResult, "confirmationUrl"> {
+  readonly reviewUrl: string;
+}
+
+export function buildWhatsAppReviewUrl(
+  reviewToken: string,
+  baseUrl?: string
+): string {
+  return `${resolveAppBaseUrl(baseUrl)}/review/${encodeURIComponent(reviewToken)}`;
+}
+
+export function formatArabicReviewInviteMessage(params: {
+  clinicName: string;
+  doctorName?: string | null;
+  reviewUrl: string;
+}): string {
+  const doctorLine = params.doctorName?.trim()
+    ? `مع د. ${params.doctorName.trim().replace(/^د\.\s*/, "")} `
+    : "";
+
+  return [
+    `شكراً لزيارتك ${params.clinicName}!`,
+    `رأيك يهمنا جداً للارتقاء بخدمتنا. كيف كانت تجربتك ${doctorLine}اليوم؟`,
+    ``,
+    `قيّم زيارتك في أقل من 15 ثانية عبر الرابط الآمن:`,
+    params.reviewUrl,
+  ].join("\n");
+}
+
+/**
+ * Dispatches a post-visit smart review invite via Meta WhatsApp Cloud API
+ * or safe Sandbox Mode when cloud credentials are not configured.
+ */
+export async function sendWhatsAppReviewInvite(
+  input: WhatsAppReviewInviteInput
+): Promise<WhatsAppReviewInviteDispatchResult> {
+  const reviewUrl = buildWhatsAppReviewUrl(input.reviewToken, input.baseUrl);
+  const formattedMessage = formatArabicReviewInviteMessage({
+    clinicName: input.clinicName,
+    doctorName: input.doctorName,
+    reviewUrl,
+  });
+
+  const accessToken = process.env.WHATSAPP_ACCESS_TOKEN?.trim();
+  const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID?.trim();
+
+  if (!accessToken || !phoneNumberId) {
+    const sandboxId = `sandbox_review_${crypto.randomUUID()}`;
+    return {
+      mode: "sandbox",
+      status: "sandbox_logged",
+      providerMessageId: sandboxId,
+      formattedMessage,
+      reviewUrl,
+      errorMessage: null,
+      payload: {
+        mode: "sandbox",
+        type: "smart_review_invite",
+        to: input.recipientPhone,
+        clinicName: input.clinicName,
+        reviewUrl,
+        body: formattedMessage,
+      },
+    };
+  }
+
+  const normalizedMetaPhone = input.recipientPhone.replace(/^\+/, "");
+  try {
+    const response = await fetch(
+      `https://graph.facebook.com/v21.0/${encodeURIComponent(phoneNumberId)}/messages`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          messaging_product: "whatsapp",
+          recipient_type: "individual",
+          to: normalizedMetaPhone,
+          type: "text",
+          text: {
+            preview_url: false,
+            body: formattedMessage,
+          },
+        }),
+      }
+    );
+
+    const json = (await response.json().catch(() => ({}))) as {
+      messages?: Array<{ id?: string }>;
+      error?: { message?: string };
+    };
+
+    if (!response.ok) {
+      return {
+        mode: "cloud",
+        status: "failed",
+        providerMessageId: null,
+        formattedMessage,
+        reviewUrl,
+        errorMessage:
+          json.error?.message ?? `Meta Cloud API HTTP ${response.status}`,
+        payload: {
+          mode: "cloud",
+          type: "smart_review_invite",
+          httpStatus: response.status,
+          to: input.recipientPhone,
+          reviewUrl,
+        },
+      };
+    }
+
+    const messageId = json.messages?.[0]?.id ?? null;
+    return {
+      mode: "cloud",
+      status: "sent",
+      providerMessageId: messageId,
+      formattedMessage,
+      reviewUrl,
+      errorMessage: null,
+      payload: {
+        mode: "cloud",
+        type: "smart_review_invite",
+        to: input.recipientPhone,
+        reviewUrl,
+        providerMessageId: messageId,
+      },
+    };
+  } catch (err) {
+    return {
+      mode: "cloud",
+      status: "failed",
+      providerMessageId: null,
+      formattedMessage,
+      reviewUrl,
+      errorMessage: err instanceof Error ? err.message : "Network error",
+      payload: {
+        mode: "cloud",
+        type: "smart_review_invite",
+        to: input.recipientPhone,
+        reviewUrl,
+      },
+    };
+  }
+}

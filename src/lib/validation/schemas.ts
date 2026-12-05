@@ -750,3 +750,133 @@ export type SubmitDailyCloseoutInput = z.infer<
 export type SettleDoctorCommissionsInput = z.infer<
   typeof settleDoctorCommissionsSchema
 >;
+
+export const recallTypeSchema = z.enum([
+  "post_visit_checkin",
+  "laser_touchup",
+  "routine_recall",
+  "dental_cleaning",
+  "custom",
+]);
+
+export const createRecallRuleSchema = z.object({
+  clinicId: z.string().uuid("معرّف العيادة غير صالح"),
+  nameAr: z.string().trim().min(2, "اسم القاعدة مطلوب").max(140),
+  recallType: recallTypeSchema,
+  delayDays: z.coerce
+    .number()
+    .int()
+    .min(1, "عدد الأيام لا يقل عن 1")
+    .max(730, "عدد الأيام لا يزيد عن 730"),
+  messageTemplateAr: z
+    .string()
+    .trim()
+    .min(5, "نص الرسالة مطلوب")
+    .max(1000, "نص الرسالة طويل جداً"),
+});
+
+export const toggleRecallRuleSchema = z.object({
+  clinicId: z.string().uuid(),
+  ruleId: z.string().uuid(),
+  isActive: z.boolean(),
+});
+
+export const createManualRecallTaskSchema = z.object({
+  clinicId: z.string().uuid("معرّف العيادة غير صالح"),
+  patientId: z.string().uuid("يرجى اختيار المريض"),
+  doctorId: z
+    .string()
+    .trim()
+    .optional()
+    .nullable()
+    .transform((v) => (v && v.length > 0 ? v : null)),
+  recallType: recallTypeSchema.default("custom"),
+  delayDays: z.coerce.number().int().min(0).max(730).default(7),
+  messageBody: z.string().trim().min(5, "نص رسالة المتابعة مطلوب").max(1000),
+});
+
+export const updateRecallTaskStatusSchema = z.object({
+  clinicId: z.string().uuid(),
+  taskId: z.string().uuid(),
+  status: z.enum(["booked_followup", "dismissed"]),
+});
+
+export const safeHttpsUrlSchema = z
+  .string()
+  .trim()
+  .optional()
+  .nullable()
+  .transform((v) => (v && v.length > 0 ? v : null))
+  .refine((v) => {
+    if (v === null) return true;
+    try {
+      const parsed = new URL(v);
+      return parsed.protocol === "https:" && parsed.hostname.includes(".");
+    } catch {
+      return false;
+    }
+  }, "يجب إدخال رابط HTTPS صالح لتقييمات خرائط Google");
+
+export const upsertReviewSettingsSchema = z.object({
+  clinicId: z.string().uuid("معرّف العيادة غير صالح"),
+  googleReviewUrl: safeHttpsUrlSchema,
+  positiveThreshold: z.coerce.number().int().min(4).max(5).default(4),
+  welcomeMessageAr: z
+    .string()
+    .trim()
+    .min(5, "رسالة الترحيب مطلوبة")
+    .max(300),
+  autoSendAfterPaidInvoice: z.boolean().default(true),
+  isActive: z.boolean().default(true),
+});
+
+export const rotateNfcReviewTokenSchema = z.object({
+  clinicId: z.string().uuid("معرّف العيادة غير صالح"),
+});
+
+export const createManualReviewInviteSchema = z.object({
+  clinicId: z.string().uuid("معرّف العيادة غير صالح"),
+  patientId: z.string().uuid("يرجى اختيار المريض"),
+  doctorId: z
+    .string()
+    .trim()
+    .optional()
+    .nullable()
+    .transform((v) => (v && v.length > 0 ? v : null)),
+});
+
+export const updateComplaintResolutionSchema = z.object({
+  clinicId: z.string().uuid(),
+  responseId: z.string().uuid(),
+  resolutionStatus: z.enum(["open", "in_progress", "resolved"]),
+  managerNotes: z.string().trim().max(1500).default(""),
+});
+
+export const submitPublicReviewSchema = z.object({
+  token: z.string().uuid("رابط التقييم غير صالح"),
+  rating: z.coerce.number().int().min(1).max(5),
+  comment: z.string().trim().max(1500).optional().nullable(),
+  contactPhone: z.string().trim().max(30).optional().nullable(),
+});
+
+export type CreateRecallRuleInput = z.infer<typeof createRecallRuleSchema>;
+export type ToggleRecallRuleInput = z.infer<typeof toggleRecallRuleSchema>;
+export type CreateManualRecallTaskInput = z.infer<
+  typeof createManualRecallTaskSchema
+>;
+export type UpdateRecallTaskStatusInput = z.infer<
+  typeof updateRecallTaskStatusSchema
+>;
+export type UpsertReviewSettingsInput = z.infer<
+  typeof upsertReviewSettingsSchema
+>;
+export type RotateNfcReviewTokenInput = z.infer<
+  typeof rotateNfcReviewTokenSchema
+>;
+export type CreateManualReviewInviteInput = z.infer<
+  typeof createManualReviewInviteSchema
+>;
+export type UpdateComplaintResolutionInput = z.infer<
+  typeof updateComplaintResolutionSchema
+>;
+export type SubmitPublicReviewInput = z.infer<typeof submitPublicReviewSchema>;

@@ -619,3 +619,144 @@ export interface DailyCashCloseoutRow {
   closed_by: string | null;
   closed_at: string;
 }
+
+export type RecallType =
+  | "post_visit_checkin"
+  | "laser_touchup"
+  | "routine_recall"
+  | "dental_cleaning"
+  | "custom";
+
+export type RecallTaskStatus =
+  | "pending"
+  | "sent"
+  | "sandbox_logged"
+  | "booked_followup"
+  | "dismissed"
+  | "failed";
+
+export type ReviewSource =
+  | "post_invoice_whatsapp"
+  | "manual_whatsapp"
+  | "nfc_qr_stand";
+
+export type ReviewWhatsappStatus =
+  | "not_applicable"
+  | "pending"
+  | "sent"
+  | "sandbox_logged"
+  | "failed";
+
+export type ReviewRouteDestination = "google_maps" | "internal_inbox";
+
+export type ComplaintResolutionStatus =
+  | "not_required"
+  | "open"
+  | "in_progress"
+  | "resolved";
+
+export interface ClinicRecallRuleRow {
+  id: string;
+  clinic_id: string;
+  name_ar: string;
+  recall_type: RecallType;
+  delay_days: number;
+  message_template_ar: string;
+  is_active: boolean;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface RecallTaskRow {
+  id: string;
+  clinic_id: string;
+  patient_id: string;
+  doctor_id: string | null;
+  rule_id: string | null;
+  source_appointment_id: string | null;
+  source_invoice_id: string | null;
+  recall_type: RecallType;
+  due_at: string;
+  status: RecallTaskStatus;
+  message_body: string;
+  provider_message_id: string | null;
+  sent_at: string | null;
+  error_message: string | null;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface RecallTaskWithRelations extends RecallTaskRow {
+  patient: Pick<PatientRow, "id" | "full_name" | "phone" | "phone_last4">;
+  doctor: Pick<DoctorRow, "id" | "full_name" | "specialty"> | null;
+}
+
+export interface ClinicReviewSettingsRow {
+  clinic_id: string;
+  google_review_url: string | null;
+  positive_threshold: number;
+  welcome_message_ar: string;
+  auto_send_after_paid_invoice: boolean;
+  nfc_qr_token: string;
+  is_active: boolean;
+  rotated_at: string;
+  updated_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ReviewInviteRow {
+  id: string;
+  clinic_id: string;
+  patient_id: string | null;
+  doctor_id: string | null;
+  invoice_id: string | null;
+  appointment_id: string | null;
+  source: ReviewSource;
+  invite_token: string;
+  whatsapp_status: ReviewWhatsappStatus;
+  provider_message_id: string | null;
+  sent_at: string | null;
+  responded_at: string | null;
+  created_by: string | null;
+  created_at: string;
+}
+
+export interface ReviewInviteWithRelations extends ReviewInviteRow {
+  patient: Pick<PatientRow, "id" | "full_name" | "phone_last4"> | null;
+  doctor: Pick<DoctorRow, "id" | "full_name"> | null;
+}
+
+export interface ReviewResponseRow {
+  id: string;
+  clinic_id: string;
+  invite_id: string | null;
+  patient_id: string | null;
+  doctor_id: string | null;
+  source: ReviewSource;
+  rating: number;
+  routed_to: ReviewRouteDestination;
+  comment: string | null;
+  contact_phone_optional: string | null;
+  resolution_status: ComplaintResolutionStatus;
+  manager_notes: string | null;
+  resolved_by: string | null;
+  resolved_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ReviewResponseWithRelations extends ReviewResponseRow {
+  patient: Pick<PatientRow, "id" | "full_name" | "phone" | "phone_last4"> | null;
+  doctor: Pick<DoctorRow, "id" | "full_name"> | null;
+}
+
+export interface PublicReviewContextPayload {
+  mode: "invite" | "stand";
+  clinic_name: string;
+  doctor_name: string | null;
+  welcome_message_ar: string;
+  already_submitted: boolean;
+}

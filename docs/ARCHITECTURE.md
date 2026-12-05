@@ -130,7 +130,7 @@ Unknown or invalid module keys always evaluate to `false` (fail-closed).
 | **Phase 3** | Module 2 (`live_queue`: Rotatable Zero-PII Waiting Room TV Screen, Patient Mobile QR Live Tracker, Atomic Sequential Ticketing, 1-Click Doctor Call-Next, Local QR Generation, Zero-PII Realtime Broadcast) | **Completed** |
 | **Phase 4** | Module 3 (`smart_emr`: AES-256-GCM Encrypted Clinical Records, Interactive Dental FDI & Dermatology/Laser Charts, Private `clinic-emr-media` Storage with 2-Minute Signed URLs, Immutable Signed Encounters + Addendums, A4 Print/PDF Prescriptions, 4-Layer Receptionist Lockout) | **Completed** |
 | **Phase 5** | Module 4 (`billing_packages`: Halala-Exact Saudi ZATCA Phase 1 TLV QR Invoicing, Immutable Tax Invoices & Credit-Note Refunds, Multi-Session Packages, Partial Payments, Daily Cash Closeout, Doctor Commission Ledger) | **Completed** |
-| **Phase 6** | `auto_recall` & `smart_reviews`: Automated recall campaigns, post-visit satisfaction routing, and Google Maps review growth workflows | Planned |
+| **Phase 6** | Modules 5 & 6 (`auto_recall` & `smart_reviews`: Automated Post-Visit/Periodic Recall Engine, Fail-Safe Cross-Module Hooks, Post-Invoice WhatsApp & Reception NFC/QR Smart Google Review Router, Immutable Manager Complaint Inbox, Zero-PII `/review/[token]`) | **Completed** |
 | **Phase 7** | Production Hardening: NPHIES readiness, SOC/PDPL compliance tooling, automated backups, observability, and performance audits | Planned |
 
 ---
@@ -186,3 +186,23 @@ Unknown or invalid module keys always evaluate to `false` (fail-closed).
 - **Strict Append-Only Ledgers:** `REVOKE DELETE FROM authenticated` + `BEFORE UPDATE OR DELETE` immutability triggers forbid deleting invoices, items, payments, redemptions, closeouts, or commission entries. Issued invoices only permit `paid_halala` and `status` transitions via atomic RPCs (`issue_clinic_invoice`, `record_invoice_payment`, `issue_credit_note`, `redeem_package_session`); refunds always create a linked `credit_note` and an automatic negative commission `reversal` entry.
 - **Saudi ZATCA Phase 1 TLV QR (`src/lib/billing/zatca.ts`):** Encodes Tags 1–5 (Seller Name, 15-digit VAT Number, ISO Timestamp, Total with VAT, VAT Total) using strict UTF-8 byte lengths (`TextEncoder` / `Uint8Array`) so Arabic clinic names conform exactly to ZATCA Phase 1 TLV decoding, rendered locally via `LocalQrCanvas`.
 - **Financial RBAC Isolation:** `doctor` is strictly denied (`403`) across UI, Route Guard, Print Invoice Route, Server Actions, and PostgreSQL RLS. Only `clinic_owner` (and `super_admin`) may manage billing settings, `service_catalog`, discounts, `credit_note` refunds, and `doctor_commission_entries` settlement.
+
+---
+
+## 10. Phase 6 Architecture Details (Modules 5 & 6: `auto_recall` & `smart_reviews`)
+
+### Database Schema, Immutability & Controlled Automation (`0007_auto_recall_and_smart_reviews.sql`)
+- **Module 5 (`auto_recall`):**
+  - `public.clinic_recall_rules`: Clinic-scoped periodic follow-up rules (`post_visit_checkin`, `laser_touchup`, `dental_cleaning`, `routine_recall`, `custom`, delay `1..730` days, Arabic templates with `{{patient_name}}`, `{{clinic_name}}`, `{{doctor_name}}`). Managed strictly by `clinic_owner` / `super_admin`.
+  - `public.recall_tasks`: Deduplicated follow-up queue (partial unique indexes on `(clinic_id, rule_id, source_appointment_id)` and `(clinic_id, rule_id, source_invoice_id)`) accessible to `clinic_owner`, `receptionist`, and `super_admin` (`doctor` denied across all layers).
+- **Module 6 (`smart_reviews`):**
+  - `public.clinic_review_settings`: Stores validated HTTPS `google_review_url`, `positive_threshold` (`4` or `5`), `auto_send_after_paid_invoice`, Arabic welcome message, and a rotatable unguessable `nfc_qr_token` UUID for reception counter stands.
+  - `public.review_invites`: Post-invoice & manual WhatsApp single-use review invitations (`UNIQUE (clinic_id, invoice_id)` deduplication) with Meta Cloud API / Sandbox status tracking.
+  - `public.review_responses`: Immutable patient review & complaint ledger. `REVOKE DELETE FROM authenticated` + `trg_review_responses_immutable_core` trigger permanently forbid deleting responses or mutating `rating`, `routed_to`, `comment`, `contact_phone_optional`, `source`, `invite_id`, `patient_id`, or `doctor_id`. Only `clinic_owner` / `super_admin` may update `resolution_status`, `manager_notes`, `resolved_by`, and `resolved_at`.
+- **Fail-Safe Cross-Module Hooks (`src/lib/automation/hooks.ts`):**
+  - Appointment completion (`appointments_whatsapp`) triggers `triggerAutoRecallForCompletedVisit`; full invoice payment (`billing_packages`) triggers both `triggerAutoRecallForCompletedVisit` and `triggerSmartReviewForPaidInvoice`.
+  - Hooks check `getClinicEffectiveModules(clinicId)` first, run inside non-throwing `try/catch` blocks, and delegate to controlled `SECURITY DEFINER` RPCs (`enqueue_auto_recall_for_visit`, `enqueue_smart_review_for_invoice`, `mark_review_invite_dispatched`) so disabled modules never block core workflows and `doctor`/`receptionist` roles never gain direct RLS access to restricted tables.
+- **Zero-PII Public Review Router (`/review/[token]` & `/api/public/review/[token]`):**
+  - Powered exclusively by `get_public_review_context(uuid)` and `submit_public_review(uuid, integer, text, text)` RPCs granted to `anon`. Never exposes patient PII or clinic/patient UUIDs.
+  - Ratings meeting `positive_threshold` with a valid HTTPS Google Review URL return `routed_to: 'google_maps'` + redirect CTA; lower ratings (or unconfigured Google URLs) route strictly to `internal_inbox` (`google_review_url: null`).
+  - Reception NFC/QR stand cards render QR codes 100% locally via `LocalQrCanvas` (`qrcode`).
