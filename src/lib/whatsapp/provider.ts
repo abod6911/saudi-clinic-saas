@@ -213,3 +213,135 @@ export async function sendWhatsAppReminder(
     };
   }
 }
+
+export interface WhatsAppPrescriptionSummaryInput {
+  readonly recipientPhone: string;
+  readonly clinicName: string;
+  readonly doctorName: string;
+  readonly prescriptionNumber: string;
+  readonly items: ReadonlyArray<{
+    drugName: string;
+    dosage: string;
+    frequency: string;
+    duration: string;
+    instructions?: string;
+  }>;
+}
+
+export function formatArabicPrescriptionSummary(
+  input: WhatsAppPrescriptionSummaryInput
+): string {
+  const lines = [
+    `مرحباً بك في ${input.clinicName}`,
+    `ملخص الوصفة الطبية رقم: ${input.prescriptionNumber}`,
+    `الطبيب المعالج: د. ${input.doctorName}`,
+    ``,
+    ...input.items.map(
+      (item, idx) =>
+        `${idx + 1}. ${item.drugName} — ${item.dosage} | ${item.frequency} | لمدة ${item.duration}${
+          item.instructions ? ` (${item.instructions})` : ""
+        }`
+    ),
+    ``,
+    `مع تمنياتنا لكم بدوام الصحة والعافية.`,
+  ];
+  return lines.join("\n");
+}
+
+/**
+ * Sends a structured prescription summary via Meta WhatsApp Cloud API or safe Sandbox Mode.
+ */
+export async function sendWhatsAppPrescriptionSummary(
+  input: WhatsAppPrescriptionSummaryInput
+): Promise<Omit<WhatsAppDispatchResult, "confirmationUrl">> {
+  const formattedMessage = formatArabicPrescriptionSummary(input);
+  const accessToken = process.env.WHATSAPP_ACCESS_TOKEN?.trim();
+  const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID?.trim();
+
+  if (!accessToken || !phoneNumberId) {
+    const sandboxId = `sandbox_rx_${crypto.randomUUID()}`;
+    return {
+      mode: "sandbox",
+      status: "sandbox_logged",
+      providerMessageId: sandboxId,
+      formattedMessage,
+      errorMessage: null,
+      payload: {
+        mode: "sandbox",
+        to: input.recipientPhone,
+        prescriptionNumber: input.prescriptionNumber,
+        body: formattedMessage,
+      },
+    };
+  }
+
+  const normalizedMetaPhone = input.recipientPhone.replace(/^\+/, "");
+  try {
+    const response = await fetch(
+      `https://graph.facebook.com/v21.0/${encodeURIComponent(phoneNumberId)}/messages`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          messaging_product: "whatsapp",
+          recipient_type: "individual",
+          to: normalizedMetaPhone,
+          type: "text",
+          text: {
+            preview_url: false,
+            body: formattedMessage,
+          },
+        }),
+      }
+    );
+
+    const json = (await response.json().catch(() => ({}))) as {
+      messages?: Array<{ id?: string }>;
+      error?: { message?: string };
+    };
+
+    if (!response.ok) {
+      return {
+        mode: "cloud",
+        status: "failed",
+        providerMessageId: null,
+        formattedMessage,
+        errorMessage:
+          json.error?.message ?? `Meta Cloud API HTTP ${response.status}`,
+        payload: {
+          mode: "cloud",
+          httpStatus: response.status,
+          prescriptionNumber: input.prescriptionNumber,
+        },
+      };
+    }
+
+    return {
+      mode: "cloud",
+      status: "sent",
+      providerMessageId: json.messages?.[0]?.id ?? null,
+      formattedMessage,
+      errorMessage: null,
+      payload: {
+        mode: "cloud",
+        prescriptionNumber: input.prescriptionNumber,
+        providerMessageId: json.messages?.[0]?.id ?? null,
+      },
+    };
+  } catch (err) {
+    return {
+      mode: "cloud",
+      status: "failed",
+      providerMessageId: null,
+      formattedMessage,
+      errorMessage: err instanceof Error ? err.message : "Network error",
+      payload: {
+        mode: "cloud",
+        prescriptionNumber: input.prescriptionNumber,
+      },
+    };
+  }
+}

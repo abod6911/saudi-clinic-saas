@@ -397,3 +397,137 @@ export type RecallQueueTicketInput = z.infer<typeof recallQueueTicketSchema>;
 export type RotateQueueBoardTokenInput = z.infer<
   typeof rotateQueueBoardTokenSchema
 >;
+
+export const bloodTypeSchema = z.enum([
+  "A+",
+  "A-",
+  "B+",
+  "B-",
+  "AB+",
+  "AB-",
+  "O+",
+  "O-",
+]);
+
+export const emrAttachmentCategorySchema = z.enum([
+  "before",
+  "after",
+  "xray",
+  "lab",
+  "document",
+]);
+
+export const emrPrescriptionItemSchema = z.object({
+  drugName: z
+    .string()
+    .trim()
+    .min(2, "اسم الدواء مطلوب")
+    .max(120, "اسم الدواء طويل جداً"),
+  dosage: z
+    .string()
+    .trim()
+    .min(1, "الجرعة مطلوبة")
+    .max(80, "الجرعة طويلة جداً"),
+  frequency: z
+    .string()
+    .trim()
+    .min(1, "التكرار مطلوب")
+    .max(80, "التكرار طويل جداً"),
+  duration: z
+    .string()
+    .trim()
+    .min(1, "المدة مطلوبة")
+    .max(80, "المدة طويلة جداً"),
+  instructions: z.string().trim().max(240).default(""),
+});
+
+export const upsertEmrProfileSchema = z.object({
+  clinicId: z.string().uuid("معرّف العيادة غير صالح"),
+  patientId: z.string().uuid("معرّف المريض غير صالح"),
+  bloodType: z
+    .string()
+    .trim()
+    .optional()
+    .nullable()
+    .transform((v) => (v && v.length > 0 ? v : null))
+    .refine(
+      (v) => v === null || bloodTypeSchema.safeParse(v).success,
+      "فصيلة الدم غير صالحة"
+    ),
+  allergies: z.string().trim().max(2000).default(""),
+  chronicConditions: z.string().trim().max(2000).default(""),
+  medicationsHistory: z.string().trim().max(2000).default(""),
+});
+
+export const saveEmrEncounterSchema = z.object({
+  clinicId: z.string().uuid("معرّف العيادة غير صالح"),
+  encounterId: z.string().uuid().optional().nullable(),
+  patientId: z.string().uuid("يرجى اختيار المريض"),
+  doctorId: z.string().uuid("يرجى اختيار الطبيب"),
+  appointmentId: z
+    .string()
+    .trim()
+    .optional()
+    .nullable()
+    .transform((v) => (v && v.length > 0 ? v : null))
+    .refine(
+      (v) =>
+        v === null ||
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v),
+      "معرّف الموعد غير صالح"
+    ),
+  parentEncounterId: z
+    .string()
+    .trim()
+    .optional()
+    .nullable()
+    .transform((v) => (v && v.length > 0 ? v : null))
+    .refine(
+      (v) =>
+        v === null ||
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v),
+      "معرّف الكشف الأصلي غير صالح"
+    ),
+  specialtyTemplate: clinicSpecialtySchema,
+  chiefComplaint: z
+    .string()
+    .trim()
+    .min(2, "الشكوى الرئيسية مطلوبة")
+    .max(3000),
+  clinicalNotes: z.string().trim().max(8000).default(""),
+  diagnosis: z.string().trim().max(3000).default(""),
+  treatmentPlan: z.string().trim().max(5000).default(""),
+  chartData: z.record(z.unknown()).default({}),
+});
+
+export const signEmrEncounterSchema = z.object({
+  clinicId: z.string().uuid("معرّف العيادة غير صالح"),
+  encounterId: z.string().uuid("معرّف الكشف غير صالح"),
+});
+
+export const createEmrPrescriptionSchema = z.object({
+  clinicId: z.string().uuid("معرّف العيادة غير صالح"),
+  encounterId: z.string().uuid("يرجى اختيار الكشف المرتبط بالوصفة"),
+  patientId: z.string().uuid("معرّف المريض غير صالح"),
+  doctorId: z.string().uuid("معرّف الطبيب غير صالح"),
+  items: z
+    .array(emrPrescriptionItemSchema)
+    .min(1, "يرجى إضافة دواء واحد على الأقل")
+    .max(20, "الحد الأقصى 20 صنفاً في الوصفة الواحدة"),
+  notes: z.string().trim().max(1500).default(""),
+});
+
+export const sendPrescriptionWhatsappSchema = z.object({
+  clinicId: z.string().uuid("معرّف العيادة غير صالح"),
+  prescriptionId: z.string().uuid("معرّف الوصفة غير صالح"),
+});
+
+export type UpsertEmrProfileInput = z.infer<typeof upsertEmrProfileSchema>;
+export type SaveEmrEncounterInput = z.infer<typeof saveEmrEncounterSchema>;
+export type SignEmrEncounterInput = z.infer<typeof signEmrEncounterSchema>;
+export type CreateEmrPrescriptionInput = z.infer<
+  typeof createEmrPrescriptionSchema
+>;
+export type SendPrescriptionWhatsappInput = z.infer<
+  typeof sendPrescriptionWhatsappSchema
+>;

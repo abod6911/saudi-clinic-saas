@@ -11,6 +11,7 @@ import { AppointmentsModuleClient } from "@/components/appointments/Appointments
 import { ClinicWorkspaceShell } from "@/components/clinic/ClinicWorkspaceShell";
 import { ModuleApiProbeButton } from "@/components/clinic/ModuleApiProbeButton";
 import { SetupRequiredBanner } from "@/components/common/SetupRequiredBanner";
+import { SmartEmrModuleClient } from "@/components/emr/SmartEmrModuleClient";
 import { ModuleIcon } from "@/components/modules/ModuleIcon";
 import { LiveQueueModuleClient } from "@/components/queue/LiveQueueModuleClient";
 import {
@@ -18,6 +19,7 @@ import {
   getSaudiDayRange,
 } from "@/lib/appointments/slots";
 import { loadClinicWorkspaceContext } from "@/lib/clinic/loader";
+import { loadPatientEmrBundle } from "@/lib/emr/loader";
 import { evaluateModuleAccess } from "@/lib/modules/guards";
 import { ROLE_LABELS_AR } from "@/lib/security/rbac";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
@@ -41,6 +43,7 @@ interface ClinicModulePageProps {
     as?: string;
     date?: string;
     bookPatientId?: string;
+    patientId?: string;
   }>;
 }
 
@@ -128,7 +131,12 @@ export default async function ClinicModulePage({
   }
 
   const { slug, moduleKey } = await params;
-  const { as: previewAs, date: rawDate, bookPatientId } = await searchParams;
+  const {
+    as: previewAs,
+    date: rawDate,
+    bookPatientId,
+    patientId: requestedPatientId,
+  } = await searchParams;
   const workspace = await loadClinicWorkspaceContext(slug, previewAs);
 
   if (!workspace) {
@@ -467,7 +475,93 @@ export default async function ClinicModulePage({
     );
   }
 
-  // Remaining Modules (Phase 4–6 guarded shells kept intact)
+  // Phase 4 Full Module 3: smart_emr (Strictly locked out for receptionist at Layer 2 + Layer 3 + DB RLS)
+  if (mod.key === "smart_emr") {
+    const supabase = await createSupabaseServerClient();
+    const [doctorsResult, patientsResult] = await Promise.all([
+      supabase
+        .from("doctors")
+        .select(
+          "id, clinic_id, user_id, full_name, specialty, slot_duration_minutes, commission_rate, is_active, created_at, updated_at"
+        )
+        .eq("clinic_id", clinic.id)
+        .order("full_name", { ascending: true }),
+      supabase
+        .from("patients")
+        .select(
+          "id, clinic_id, full_name, phone, phone_last4, national_id, gender, date_of_birth, notes, created_by, created_at, updated_at"
+        )
+        .eq("clinic_id", clinic.id)
+        .order("updated_at", { ascending: false })
+        .limit(20),
+    ]);
+
+    const doctors = (doctorsResult.data ?? []) as DoctorRow[];
+    const recentPatients = (patientsResult.data ?? []) as PatientRow[];
+
+    let selectedPatient: PatientRow | null = null;
+    if (requestedPatientId) {
+      selectedPatient =
+        recentPatients.find((p) => p.id === requestedPatientId) ?? null;
+      if (!selectedPatient) {
+        const { data: specificPatient } = await supabase
+          .from("patients")
+          .select(
+            "id, clinic_id, full_name, phone, phone_last4, national_id, gender, date_of_birth, notes, created_by, created_at, updated_at"
+          )
+          .eq("clinic_id", clinic.id)
+          .eq("id", requestedPatientId)
+          .maybeSingle();
+        if (specificPatient) {
+          selectedPatient = specificPatient as PatientRow;
+        }
+      }
+    } else if (recentPatients[0]) {
+      selectedPatient = recentPatients[0];
+    }
+
+    const bundle = selectedPatient
+      ? await loadPatientEmrBundle({
+          clinicId: clinic.id,
+          patientId: selectedPatient.id,
+          actorUserId: workspace.userId,
+          actorRole: workspace.actualRole,
+        })
+      : {
+          encryptionReady: true,
+          decryptionError: null,
+          profile: null,
+          encounters: [],
+          prescriptions: [],
+          attachments: [],
+        };
+
+    return (
+      <ClinicWorkspaceShell
+        workspace={workspace}
+        activePath={mod.key}
+        currentRelativePath={`/clinic/${clinic.slug}/modules/${mod.key}`}
+      >
+        <SmartEmrModuleClient
+          clinicId={clinic.id}
+          clinicSlug={clinic.slug}
+          clinicSpecialty={clinic.specialty}
+          querySuffix={querySuffix}
+          doctors={doctors}
+          recentPatients={recentPatients}
+          selectedPatient={selectedPatient}
+          encryptionReady={bundle.encryptionReady}
+          decryptionError={bundle.decryptionError}
+          profile={bundle.profile}
+          encounters={bundle.encounters}
+          prescriptions={bundle.prescriptions}
+          attachments={bundle.attachments}
+        />
+      </ClinicWorkspaceShell>
+    );
+  }
+
+  // Remaining Modules (Phase 5–6 guarded shells kept intact)
   return (
     <ClinicWorkspaceShell
       workspace={workspace}

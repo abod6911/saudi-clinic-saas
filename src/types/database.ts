@@ -300,3 +300,145 @@ export interface PublicTicketStatusPayload {
   queue_date: string;
   refresh_channel_token: string | null;
 }
+
+export type BloodType =
+  | "A+"
+  | "A-"
+  | "B+"
+  | "B-"
+  | "AB+"
+  | "AB-"
+  | "O+"
+  | "O-";
+
+export type EmrEncounterStatus = "draft" | "signed";
+
+export type EmrAttachmentCategory =
+  | "before"
+  | "after"
+  | "xray"
+  | "lab"
+  | "document";
+
+export type EmrAllowedMimeType =
+  | "image/jpeg"
+  | "image/png"
+  | "image/webp"
+  | "application/pdf";
+
+export interface EmrPrescriptionItem {
+  drugName: string;
+  dosage: string;
+  frequency: string;
+  duration: string;
+  instructions: string;
+}
+
+export interface EmrPatientProfileRow {
+  id: string;
+  clinic_id: string;
+  patient_id: string;
+  blood_type: BloodType | null;
+  allergies_encrypted: string | null;
+  chronic_conditions_encrypted: string | null;
+  medications_history_encrypted: string | null;
+  updated_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface DecryptedEmrPatientProfile {
+  id: string;
+  clinic_id: string;
+  patient_id: string;
+  blood_type: BloodType | null;
+  allergies: string;
+  chronic_conditions: string;
+  medications_history: string;
+  updated_at: string;
+}
+
+export interface EmrEncounterRow {
+  id: string;
+  clinic_id: string;
+  patient_id: string;
+  doctor_id: string;
+  appointment_id: string | null;
+  specialty_template: ClinicSpecialty;
+  status: EmrEncounterStatus;
+  parent_encounter_id: string | null;
+  chief_complaint_encrypted: string;
+  clinical_notes_encrypted: string;
+  diagnosis_encrypted: string;
+  treatment_plan_encrypted: string;
+  chart_data: Record<string, unknown>;
+  signed_at: string | null;
+  signed_by: string | null;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface DecryptedEmrEncounter {
+  id: string;
+  clinic_id: string;
+  patient_id: string;
+  doctor_id: string;
+  doctor_name: string;
+  doctor_specialty: string;
+  appointment_id: string | null;
+  specialty_template: ClinicSpecialty;
+  status: EmrEncounterStatus;
+  parent_encounter_id: string | null;
+  chief_complaint: string;
+  clinical_notes: string;
+  diagnosis: string;
+  treatment_plan: string;
+  chart_data: Record<string, unknown>;
+  signed_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface EmrPrescriptionRow {
+  id: string;
+  clinic_id: string;
+  encounter_id: string;
+  patient_id: string;
+  doctor_id: string;
+  prescription_number: string;
+  items: EmrPrescriptionItem[];
+  notes_encrypted: string | null;
+  sent_via_whatsapp_at: string | null;
+  created_by: string | null;
+  created_at: string;
+}
+
+export interface DecryptedEmrPrescription {
+  id: string;
+  clinic_id: string;
+  encounter_id: string;
+  patient_id: string;
+  doctor_id: string;
+  doctor_name: string;
+  prescription_number: string;
+  items: EmrPrescriptionItem[];
+  notes: string;
+  sent_via_whatsapp_at: string | null;
+  created_at: string;
+}
+
+export interface EmrAttachmentRow {
+  id: string;
+  clinic_id: string;
+  patient_id: string;
+  encounter_id: string | null;
+  category: EmrAttachmentCategory;
+  storage_path: string;
+  original_filename: string;
+  mime_type: EmrAllowedMimeType;
+  file_size_bytes: number;
+  label: string | null;
+  uploaded_by: string | null;
+  created_at: string;
+}
